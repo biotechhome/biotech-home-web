@@ -3,7 +3,8 @@ const script=src=>new Promise((ok,no)=>{if($(`script[src="${src}"]`)?.dataset.ok
 const M=(h,t)=>`<a href="#${h}">${t}</a>`;
 V.more=()=>({t:'আরও',h:`${S.ops.length?`<div class="menu" style="margin-bottom:12px">${M('ops','জমা থাকা তথ্য: '+bn(S.ops.length)+'টি')}</div>`:''}
 <h2 style="margin-top:0">পরীক্ষা</h2><div class="menu">${M('exams','পরীক্ষা সেটআপ')}${M('quick','দ্রুত মার্ক এন্ট্রি')}${M('result','ফল ও র‍্যাংক')}${M('online','অনলাইন পরীক্ষার র‍্যাংক')}</div>
-<h2>যোগাযোগ</h2><div class="menu">${M('msg','গ্রুপ মেসেজ')}${M('com','মেসেজ / মন্তব্য')}${M('cards','QR কার্ড')}<a href="../admin.html">ওয়েবসাইট অ্যাডমিন</a></div>
+<h2>অনলাইন</h2><div class="menu">${M('online','অনলাইন কোর্স')}</div>
+  <h2>যোগাযোগ</h2><div class="menu">${M('msg','গ্রুপ মেসেজ')}${M('com','মেসেজ / মন্তব্য')}${M('cards','QR কার্ড')}<a href="../admin.html">ওয়েবসাইট অ্যাডমিন</a></div>
 <h2>তথ্য</h2><div class="menu">${M('import','পুরোনো ব্যাকআপ আনুন')}${M('export','ব্যাকআপ নিন')}${M('sheet','Google Sheet')}</div>
 <h2>সেটিংস</h2><div class="menu">${M('lists','ব্যাচ, সময় ও সাল')}${M('set','দেখার ধরন ও লক')}</div>`});
 

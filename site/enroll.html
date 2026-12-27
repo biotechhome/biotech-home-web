@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>কোর্সে ভর্তি — Biotech Home</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/online.css"><script>try{var t=localStorage.getItem("bh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo-clear.png" alt="Biotech Home"></a>
+<nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
+<main class="wrap" style="padding:20px 20px 40px;max-width:720px"><div class="pagehead"><h1 id="ct">কোর্সে ভর্তি</h1><p class="sub" id="cd"></p></div>
+<div id="m" class="msg" role="status"></div>
+<div id="wait" class="card" hidden></div>
+<form id="f" class="card" hidden novalidate>
+<h2 style="margin-top:0">১. bKash-এ টাকা পাঠান</h2><ol class="steps"><li>এই নম্বরে <b>Send Money</b> করুন: <br><b class="num" id="bk"></b> <button type="button" class="btn sm ghost" id="cp">নম্বর কপি করুন</button></li><li>পরিমাণ: <b id="am"></b></li><li>টাকা পাঠানোর পর bKash থেকে আসা মেসেজে <b>TrxID</b> পাবেন।</li></ol><p class="hint" id="nt" style="white-space:pre-line"></p>
+<h2>২. তথ্য দিন</h2><label for="sn">যে নম্বর থেকে টাকা পাঠিয়েছেন</label><input id="sn" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel">
+<label for="tx">TrxID</label><input id="tx" maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="যেমন: CLR7XXXXXX">
+<h2>৩. শর্ত</h2><div class="terms" id="tm" tabindex="0"></div><label class="chk"><input type="checkbox" id="ok"><span>শর্তগুলো পড়েছি এবং মেনে নিচ্ছি</span></label>
+<button class="btn full" id="go">ভর্তির আবেদন পাঠান</button></form>
+<p style="margin-top:18px"><a href="classroom.html">← আমার ক্লাসরুম</a></p></main>
+<footer class="foot"><div class="wrap">© Biotech Home, রাধাবল্লভ, রংপুর · মো. মোকছেদুর রহমান (রিপন) · <a href="https://www.youtube.com/@reponsathi">YouTube</a></div></footer><script src="js/vendor/supabase.js"></script><script src="js/app.js"></script><script src="js/secure.js"></script><script>
+const CID=new URLSearchParams(location.search).get('id')||'';
+const ER={off:'অনলাইনে ভর্তি এখন বন্ধ আছে। শিক্ষকের সাথে যোগাযোগ করুন।',terms:'শর্ত মেনে নিলে তবেই আবেদন পাঠানো যাবে।',no_course:'কোর্সটি পাওয়া যায়নি।',sender:'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।',trx:'TrxID ঠিকভাবে লিখুন। এতে শুধু ইংরেজি অক্ষর ও সংখ্যা থাকে।',trx_used:'এই TrxID আগেই ব্যবহার হয়েছে। মেসেজ দেখে আবার মিলিয়ে নিন।',too_many:'আপনার ৩টি আবেদন অপেক্ষায় আছে। শিক্ষক দেখার পর আবার আবেদন করুন।',waiting:'এই কোর্সের একটি আবেদন আগেই জমা আছে।',not_allowed:'এই আইডি দিয়ে আবেদন করা যাবে না।'};
+const enD=s=>s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+(async()=>{const me=await requireLogin();if(!me)return;
+ if(!/^[0-9a-f-]{36}$/i.test(CID)){say($('#m'),ER.no_course);return}
+ const [{data:c},{data:st},{data:mine},{data:pay}]=await Promise.all([sb.from('courses').select('id,title,description,is_paid,price_bdt').eq('id',CID).eq('is_active',true).maybeSingle(),sb.from('app_settings').select('key,value').in('key',['enroll','terms']),sb.rpc('has_my_course',{p_course:CID}),sb.from('payments').select('status,trx_id,created_at,note').eq('course_id',CID).eq('student_id',me.id).order('created_at',{ascending:false}).limit(1)]);
+ if(!c){say($('#m'),ER.no_course);return}
+ $('#ct').textContent=c.title;$('#cd').textContent=c.description||'';
+ if(mine||!c.is_paid){const w=$('#wait');w.hidden=false;w.append(el('p','','এই কোর্সটি আপনার জন্য খোলা আছে।'));const a=el('a','btn','ক্লাস শুরু করুন');a.href='course.html?id='+CID;w.append(a);return}
+ const last=(pay||[])[0];if(last&&last.status==='pending'){const w=$('#wait');w.hidden=false;w.append(el('span','tag','যাচাই চলছে'),el('p','','আপনার আবেদন জমা হয়েছে (TrxID '+last.trx_id+')। শিক্ষক টাকা মিলিয়ে দেখার পর কোর্সটি “আমার ক্লাসরুম”-এ খুলে যাবে।'));return}
+ if(last&&last.status==='rejected')say($('#m'),'আগের আবেদনটি গ্রহণ হয়নি।'+(last.note?' কারণ: '+last.note:'')+' তথ্য মিলিয়ে আবার পাঠাতে পারেন।');
+ const S=Object.fromEntries((st||[]).map(x=>[x.key,x.value])),e=S.enroll||{};if(!e.on||!e.bkash){say($('#m'),ER.off);return}
+ $('#f').hidden=false;$('#bk').textContent=e.bkash;$('#am').textContent=bnN(c.price_bdt||0)+' টাকা';$('#nt').textContent=e.note||'';$('#tm').textContent=(S.terms||{}).text||'';
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(e.bkash);$('#cp').textContent='কপি হয়েছে'}catch(_){$('#cp').textContent='নম্বরটি চেপে ধরে কপি করুন'}};
+ $('#f').onsubmit=async ev=>{ev.preventDefault();const b=$('#go');b.disabled=true;b.textContent='পাঠানো হচ্ছে…';const {data,error}=await sb.rpc('submit_payment',{p_course:CID,p_sender:enD($('#sn').value).trim(),p_trx:$('#tx').value.trim(),p_terms:$('#ok').checked});b.disabled=false;b.textContent='ভর্তির আবেদন পাঠান';
+  if(error)return say($('#m'),bnErr(error));if(data!=='ok'){say($('#m'),ER[data]||'আবেদন পাঠানো যায়নি।');$('#m').scrollIntoView({block:'center'});return}
+  $('#f').hidden=true;say($('#m'),'আবেদন জমা হয়েছে। শিক্ষক টাকা মিলিয়ে দেখার পর কোর্সটি “আমার ক্লাসরুম”-এ খুলে যাবে।',true)}
+})();
+</script></body></html>

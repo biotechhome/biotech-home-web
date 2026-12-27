@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>আমার ক্লাসরুম — Biotech Home</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/online.css"><script>try{var t=localStorage.getItem("bh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo-clear.png" alt="Biotech Home"></a>
+<nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
+<main class="wrap" style="padding:20px 20px 40px"><div class="pagehead"><h1>আমার ক্লাসরুম</h1><p class="sub" id="hi"></p></div>
+<div id="m" class="msg" role="status"></div>
+<div id="wt" hidden class="card" style="margin-bottom:18px"></div>
+<section class="card" id="lb" hidden style="margin-bottom:18px"><h2 style="margin-top:0">লাইভ ক্লাস</h2><div id="lv"></div></section>
+<h2>আমার কোর্স</h2><div class="grid" id="cs"><p class="hint">লোড হচ্ছে…</p></div>
+<div id="ob" hidden><h2 style="margin-top:30px">আরও কোর্স</h2><div class="grid" id="oc"></div></div>
+<p style="margin-top:26px"><a href="dashboard.html">← ড্যাশবোর্ড</a></p></main>
+<footer class="foot"><div class="wrap">© Biotech Home, রাধাবল্লভ, রংপুর · মো. মোকছেদুর রহমান (রিপন) · <a href="https://www.youtube.com/@reponsathi">YouTube</a></div></footer><script src="js/vendor/supabase.js"></script><script src="js/app.js"></script><script src="js/secure.js"></script><script>
+let L=[],RUN=false;
+function drawLive(){const now=Date.now(),b=$('#lv');b.replaceChildren();$('#lb').hidden=!L.length;
+ L.forEach(x=>{const s=+new Date(x.starts_at),e=s+x.minutes*6e4,on=now>=s-6e5&&now<=e,past=now>e;if(past&&!x.recording_item)return;
+  const r=el('div','lv'),d=el('div');d.append(el('b','',x.title),el('div','hint',(x.courses?x.courses.title+' · ':'')+when(x.starts_at)+' · '+bnN(x.minutes)+' মিনিট'));r.append(d);
+  if(x.cancelled)r.append(el('span','tag red','বাতিল'));
+  else if(past){const a=el('a','btn sm ghost','রেকর্ড দেখুন');a.href='course.html?id='+x.course_id+'&item='+x.recording_item;r.append(a)}
+  else if(on){if(now>=s)r.append(el('span','tag red','এখন চলছে'));const j=el('button','btn','ক্লাসে ঢুকুন');j.type='button';j.onclick=()=>join(x.id,j);r.append(j)}
+  else r.append(el('span','tag','শুরুর ১০ মিনিট আগে ঢোকা যাবে'));b.append(r)});if(!b.children.length)$('#lb').hidden=true}
+async function join(id,b,take){b.disabled=true;const {data,error}=await sb.rpc('join_live',{p_live:id,p_device:DEV,p_label:DEVL,p_take:!!take});b.disabled=false;
+ if(error)return say($('#m'),'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।');if(data.url){location.assign(data.url);return}
+ say($('#m'),GATE[data.error]||'ক্লাসে ঢোকা যায়নি।');$('#m').scrollIntoView({block:'center'});if(data.error==='busy'){const k=el('button','btn sm','এই ডিভাইসে ঢুকুন');k.type='button';k.style.marginLeft='10px';k.onclick=()=>join(id,k,true);$('#m').append(k)}}
+(async()=>{const me=await requireLogin();if(!me)return;$('#hi').textContent=me.full_name+(me.student_code?' · আইডি '+me.student_code:'');
+ const [mc,st,pg,pay,all]=await Promise.all([sb.rpc('my_courses'),sb.from('app_settings').select('key,value').in('key',['enroll','live']),sb.from('content_progress').select('item_id,pct,course_items(course_id)').eq('student_id',me.id),sb.from('payments').select('course_id,status,courses(title)').eq('student_id',me.id).eq('status','pending'),sb.from('courses').select('id,title,description,is_paid,price_bdt').eq('is_active',true).order('created_at',{ascending:false}).limit(24)]);
+ const S=Object.fromEntries((st.data||[]).map(x=>[x.key,x.value]));const cs=$('#cs');cs.replaceChildren();
+ if(mc.error){cs.append(el('p','hint','কোর্স আনা যায়নি। পাতাটি রিফ্রেশ করুন।'));return}
+ (pay.data||[]).forEach(p=>{const w=$('#wt');w.hidden=false;w.append(el('p','',(p.courses?p.courses.title:'কোর্স')+': আবেদন জমা আছে, শিক্ষক টাকা মিলিয়ে দেখছেন।'))});
+ const P={};(pg.data||[]).forEach(x=>{const c=x.course_items&&x.course_items.course_id;if(c)P[c]=(P[c]||0)+x.pct});
+ const mine=mc.data||[];mine.forEach(c=>{const a=el('a','card tile');a.href='course.html?id='+c.id;a.append(el('b','',c.title));const pc=c.items?Math.min(100,Math.round((P[c.id]||0)/c.items)):0;const bar=el('div','bar'),i=el('i');i.style.width=pc+'%';bar.append(i);a.append(bar,el('span','','দেখা হয়েছে '+bnN(pc)+'% · মোট '+bnN(c.items)+'টি'));if(c.expires_at)a.append(el('div','hint','মেয়াদ: '+new Date(c.expires_at).toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'})));cs.append(a)});
+ if(!mine.length)cs.append(el('p','hint',me.status==='pending'?'এখনো কোনো কোর্স খোলা হয়নি। কোর্সে ভর্তি হলে এখানে দেখা যাবে।':'এখনো কোনো কোর্সে ভর্তি হননি।'));
+ const have=new Set(mine.map(c=>c.id)),oth=(all.data||[]).filter(c=>c.is_paid&&!have.has(c.id));if(oth.length){$('#ob').hidden=false;oth.forEach(c=>{const a=el('a','card tile');a.href=S.enroll&&S.enroll.on?'enroll.html?id='+c.id:'course.html?id='+c.id;a.append(el('b','',c.title),el('span','','কোর্স ফি '+bnN(c.price_bdt||0)+' টাকা'));$('#oc').append(a)})}
+ if(S.live&&S.live.on){const {data}=await sb.from('live_classes').select('id,course_id,title,starts_at,minutes,cancelled,recording_item,courses(title)').gte('starts_at',new Date(Date.now()-14*864e5).toISOString()).order('starts_at').limit(60);
+  const n=Date.now(),end=x=>+new Date(x.starts_at)+x.minutes*6e4;L=[...(data||[]).filter(x=>end(x)>=n),...(data||[]).filter(x=>end(x)<n).reverse()];drawLive();setInterval(drawLive,20000)}
+})();
+</script></body></html>

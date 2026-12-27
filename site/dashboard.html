@@ -5,7 +5,7 @@
 <nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
 
 <main class="wrap" style="padding:20px 20px 40px"><div class="pagehead"><h1 id="hi">...</h1><p class="sub" id="meta"></p></div>
-<div id="pending" class="card" hidden><span class="tag red">অনুমোদনের অপেক্ষায়</span><p>আপনার নিবন্ধন সম্পন্ন হয়েছে। শিক্ষক অনুমোদন দিলে এখানে কনটেন্ট দেখা যাবে।</p></div>
+<div id="pending" class="card" hidden><span class="tag red">অনুমোদনের অপেক্ষায়</span><p>আপনার নিবন্ধন সম্পন্ন হয়েছে। শিক্ষক অনুমোদন দিলে এখানে কনটেন্ট দেখা যাবে।</p><p><a class="btn sm" href="classroom.html">কোর্স দেখুন ও ভর্তি হোন</a></p></div>
 <div id="active" hidden><div class="grid" id="sum" style="margin-bottom:18px"></div>
 <div class="card" style="margin-bottom:18px"><h2 style="margin-top:0">📝 পরীক্ষার নম্বর</h2><div class="tw"><table><thead><tr><th>পরীক্ষা</th><th>প্রাপ্ত নম্বর</th><th>পূর্ণমান</th><th>%</th></tr></thead><tbody id="mk"></tbody></table></div><p class="hint" id="mke"></p></div>
 <div class="card" style="margin-bottom:18px"><h2 style="margin-top:0">💳 মাসিক ফি</h2><div class="tw"><table><thead><tr><th>মাস</th><th>অবস্থা</th><th>জমা (আংশিক হলে)</th></tr></thead><tbody id="fe"></tbody></table></div><p class="hint" id="fee"></p></div>
@@ -18,7 +18,7 @@
  if(p.role==='admin')$('#adm').hidden=false;
  if(p.status!=='active'){$('#pending').hidden=false;return}
  $('#active').hidden=false;const COL=['#E51919','#8E44AD','#2563EB','#D99A00','#0E9F6E','#0891B2'];
- [['📚','বই ও নোট'],['🧠','মাইন্ড ম্যাপ'],['📝','পরীক্ষা'],['🏆','মেধাতালিকা'],['📊','আমার ফলাফল'],['🎓','কোর্স']].forEach(([i,t])=>{const d=document.createElement('div');d.className='card tile';d.style.setProperty('--c',COL[$('#tiles').children.length%6]);d.innerHTML='<div class="ic"></div><b></b><span>শীঘ্রই আসছে</span>';d.querySelector('.ic').textContent=i;d.querySelector('b').textContent=t;$('#tiles').append(d)});
+ [['🎓','আমার ক্লাসরুম','নিজের কোর্স, লাইভ ও রেকর্ডেড ক্লাস','classroom.html'],['📚','লাইব্রেরি','বই, নোট ও মাইন্ড ম্যাপ','index.html#library'],['🏆','মেধাতালিকা','পরীক্ষার সেরা ফল','index.html#merit'],['✉️','খোলা চিঠি','শিক্ষকের লেখা','letters.html']].forEach(([i,t,s,h])=>{const d=document.createElement('a');d.className='card tile';d.href=h;d.style.setProperty('--c',COL[$('#tiles').children.length%6]);d.innerHTML='<div class="ic"></div><b></b><span></span>';d.querySelector('.ic').textContent=i;d.querySelector('b').textContent=t;d.querySelector('span').textContent=s;$('#tiles').append(d)});
 
  (async()=>{const bn=n=>Number(n).toLocaleString('bn-BD');const MO=['January','February','March','April','May','June','July','August','September','October','November','December'];const MB={January:'জানুয়ারি',February:'ফেব্রুয়ারি',March:'মার্চ',April:'এপ্রিল',May:'মে',June:'জুন',July:'জুলাই',August:'আগস্ট',September:'সেপ্টেম্বর',October:'অক্টোবর',November:'নভেম্বর',December:'ডিসেম্বর'};const ST={paid:'পরিশোধিত',due:'বাকি',partial:'আংশিক'};
   function row(tb,vals){const tr=document.createElement('tr');vals.forEach(v=>{const c=document.createElement('td');c.textContent=v;tr.append(c)});tb.append(tr)}

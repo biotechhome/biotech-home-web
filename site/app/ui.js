@@ -26,7 +26,7 @@ const setConf=async o=>{Object.assign(S.conf,o);await kvSet('conf',S.conf)};
 /* ---------- shell ---------- */
 const IC={h:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',s:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 4.5a4 4 0 0 1 0 7M19 14.5c2 1 3 3.500 3 6.500"/>',a:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.500 15.500l2.500 2.500 4.500-5"/>',p:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.500" r="3"/><path d="M6 10v5M18 10v5"/>',m:'<path d="M4 6h16M4 12h16M4 18h16"/>'};
 const TABS=[['home','হোম','h'],['students','শিক্ষার্থী','s'],['att','উপস্থিতি','a'],['pay','পেমেন্ট','p'],['more','আরও','m']];
-const TABOF={s:'students',new:'students',edit:'students',dup:'students',master:'students',scan:'att',month:'att'};
+const TABOF={claims:'more',s:'students',new:'students',edit:'students',dup:'students',master:'students',scan:'att',month:'att'};
 let leave=null;
 function render(){const p=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent);const v=V[p[0]]?p[0]:'home';
   if(leave){leave();leave=null}const top=TABS.some(t=>t[0]===v);
@@ -134,10 +134,10 @@ V.new=()=>({t:'নতুন শিক্ষার্থী',h:`<form class="card
   w:()=>$('#nf').onsubmit=async e=>{e.preventDefault();if(!needNet()||!await mayWrite())return;const name=$('#n1').value.trim().replace(/\s+/g,' '),mobile=en($('#n2').value).replace(/\D/g,''),b=$('#n3').value,ti=$('#n4').value,ph=$('#n5').files[0],fs=$('#n6').value;
     if(name.length<2)return toast('নাম লিখুন');if(!MOBILE.test(mobile))return toast('১১ সংখ্যার সঠিক মোবাইল দিন');let fee;
     if(fs){const[y,m]=$('#n7').value.split('|'),am=en($('#n8').value).trim();if(fs==='partial'&&!/^[1-9]\d{0,5}$/.test(am))return toast('আংশিক হলে টাকার পরিমাণ দিন');fee={month:m,year:+y,status:fs,...(fs==='partial'?{amount:+am}:{})}}
-    const c=clash(mobile,[b]);if(c.some(x=>x.hard))return tell('এই ব্যাচে এই মোবাইল নম্বরে আগে থেকেই আছে: '+c.filter(x=>x.hard).map(x=>x.s.name).join(', '));
-    if(c.length&&!await ask('এই নম্বরে অন্য ব্যাচে আছে: '+c.map(x=>x.s.name).join(', ')+'\nতবুও যোগ করবেন?','যোগ করুন'))return;
+    const c=clash(mobile,[b]),hard=c.some(x=>x.hard);
+    if(c.length&&!await ask(`এই মোবাইল নম্বরে আগে থেকেই আছে${hard?' (একই ব্যাচে)':''}: `+c.map(x=>x.s.name).join(', ')+(hard?'\n\nভাইবোন হলে যোগ করুন। একই জনকে দুবার লিখে থাকলে বাতিল করুন।':'\nতবুও যোগ করবেন?'),hard?'ভাইবোন, যোগ করুন':'যোগ করুন'))return;
     const btn=$('#nb');btn.disabled=true;btn.textContent='যোগ হচ্ছে…';
-    try{const j=await callFn('admin-create-student',{session_year:S.year,full_name:name,mobile,batch_id:b,class_time:ti,has_photo:!!ph,...(fee?{fee}:{})});let warn='';
+    try{const j=await callFn('admin-create-student',{session_year:S.year,full_name:name,mobile,batch_id:hard?null:b,class_time:ti,has_photo:!!ph,...(fee?{fee}:{})});let warn='';if(hard){const m=await sb.from('batch_members').insert({batch_id:b,student_id:j.id});if(m.error)(j.warnings=j.warnings||[]).push('batch')}
       if(ph)try{await putPhoto(j.id,ph)}catch(x){warn='ছবি রাখা যায়নি, প্রোফাইল থেকে আবার দিন।'}
       const s={id:j.id,code:j.student_code,app_id:+j.student_code.split('-')[1],name,mobile,status:'active',time:ti,photo:ph&&!warn?j.id+'/photo.jpg':'',batches:(j.warnings||[]).includes('batch')?[]:[b]};S.students.set(s.id,s);
       if(fee&&!(j.warnings||[]).includes('fee')){const r={student_id:s.id,fee_month:fee.month,fee_year:fee.year,status:fee.status,amount_bdt:fee.amount??null};S.fees.set(kOf('fee_payments',r),r)}
@@ -147,7 +147,7 @@ V.edit=id=>{const s=S.students.get(id);if(!s)return V.s(id);return{t:'তথ্�
   <label>ব্যাচ</label>${S.batches.map(b=>`<label style="color:inherit"><input type="checkbox" name="b" value="${b.id}"${s.batches.includes(b.id)?' checked':''}>${esc(b.name)}</label>`).join('')}
   <p class="mut">মোবাইল বদলাতে প্রোফাইলের "আরও কাজ" ব্যবহার করুন, কারণ এতে পিনও বদলায়।</p><button class="btn f">সংরক্ষণ</button></form>`,
   w:()=>$('#ef').onsubmit=async e=>{e.preventDefault();if(!needNet()||!await mayWrite())return;const name=$('#e1').value.trim().replace(/\s+/g,' '),ti=$('#e4').value,bs=$$('[name=b]:checked').map(x=>x.value);if(name.length<2)return toast('নাম লিখুন');
-    if(s.mobile){const c=clash(s.mobile,bs,s.id).filter(x=>x.hard);if(c.length)return tell('এই ব্যাচে একই মোবাইল নম্বরে আছে: '+c.map(x=>x.s.name).join(', '))}
+    if(s.mobile){const c=clash(s.mobile,bs,s.id).filter(x=>x.hard);if(c.length&&!await ask('এই ব্যাচে একই মোবাইল নম্বরে আছে: '+c.map(x=>x.s.name).join(', ')+'\nভাইবোন হলে চালিয়ে যান।','চালিয়ে যান'))return}
     try{if(name!==s.name)await patchProfile(id,{full_name:name});s.name=name;
       const add=bs.filter(b=>!s.batches.includes(b)),rm=s.batches.filter(b=>!bs.includes(b));
       if(add.length){const r=await sb.from('batch_members').upsert(add.map(b=>({batch_id:b,student_id:id})));if(r.error)throw r.error}for(const b of rm){const r=await sb.from('batch_members').delete().match({batch_id:b,student_id:id});if(r.error)throw r.error}s.batches=bs;

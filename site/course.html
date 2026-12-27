@@ -1,59 +1,79 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>কোর্স — Biotech Home</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css"><script>try{var t=localStorage.getItem("bh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script><style>.fold>summary{cursor:pointer;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary h2{margin:0;display:inline}.fold>summary::before{content:"▸ ";font-size:20px}.fold[open]>summary::before{content:"▾ "}.cw{display:grid;grid-template-columns:300px 1fr;gap:18px}@media(max-width:800px){.cw{grid-template-columns:1fr}}
-.it{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;padding:10px 8px;border-radius:10px;cursor:pointer;color:inherit}.it:hover{background:rgba(0,0,0,.05)}.it.on{background:rgba(229,25,25,.1);font-weight:700}
-.vw{position:relative;min-height:320px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.vw iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}.vw canvas{width:100%;height:auto;display:block;margin:0 auto 10px;border-radius:6px;background:#fff}
-.vw .nt.big{height:86vh}.vw .nt{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fff}
-.wmk{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
-.wmk span{position:absolute;white-space:nowrap;font-size:14px;font-weight:700;color:rgba(120,120,120,.28);transform:rotate(-24deg)}
-.vw.blur>*:not(.wmk){filter:blur(18px)}
-@media print{body{display:none!important}}</style></head><body>
+<title>কোর্স — Biotech Home</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css"><script>try{var t=localStorage.getItem("bh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script><style>.fold>summary{cursor:pointer;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary h2{margin:0;display:inline}.fold>summary::before{content:"▸ ";font-size:20px}.fold[open]>summary::before{content:"▾ "}</style><link rel="stylesheet" href="css/online.css"></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo-clear.png" alt="Biotech Home"></a>
 <nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
 
 <main class="wrap" style="padding:20px 20px 40px"><div class="pagehead"><h1 id="ct">কোর্স</h1><p class="sub" id="cd"></p><p class="sub"><a href="index.html#courses">← সব কোর্স</a></p></div>
-<div id="m" class="msg"></div>
+<div id="m" class="msg" role="status"></div><div id="en" class="card" hidden style="margin-bottom:18px"></div>
 <div class="cw"><div class="card" id="li" style="align-self:start"><div class="hint">লোড হচ্ছে…</div></div>
 <div class="card"><div id="vw" class="vw"><div class="hint">বাঁ দিক থেকে একটি কনটেন্ট বাছুন।</div></div></div></div></main>
-<script src="js/vendor/supabase.js"></script><script src="js/vendor/pdf.min.js"></script><script src="js/app.js"></script><script>
+<script src="js/vendor/supabase.js"></script><script src="js/vendor/pdf.min.js"></script><script src="js/app.js"></script><script src="js/secure.js"></script><script>
 const FN=SUPABASE_URL+'/functions/v1/content-access';
 const KIND={video:'🎬',book:'📘',note:'📝',mindmap:'🧠',bundle:'📁'};
 const CID=new URLSearchParams(location.search).get('id')||'';
-let ITEMS=[],TOKEN=0;
+let ITEMS=[],TOKEN=0,BEAT=0,MOVE=0,CUR=null,LOGGED=false,DONE=new Map();
 const vw=$('#vw');
 pdfjsLib.GlobalWorkerOptions.workerSrc='js/vendor/pdf.worker.min.js';
 // ---- light deterrents (real protection: signed URLs + server-side access check + watermark) ----
 vw.addEventListener('contextmenu',e=>e.preventDefault());
 vw.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if((e.ctrlKey||e.metaKey)&&['s','p','c','u','a','x'].includes(k)&&vw.querySelector('canvas,iframe.nt,.nt')){e.preventDefault()}});
-document.addEventListener('visibilitychange',()=>{vw.classList.toggle('blur',document.hidden&&!vw.querySelector('iframe[data-yt]'))});
+document.addEventListener('visibilitychange',()=>{vw.classList.toggle('blur',document.hidden)});
+addEventListener('blur',()=>{if(document.activeElement&&vw.contains(document.activeElement))return;if(vw.querySelector('canvas'))vw.classList.add('blur')});addEventListener('focus',()=>vw.classList.remove('blur'));
+addEventListener('pagehide',()=>{try{caches.keys().then(k=>k.filter(x=>x.startsWith('bh-b-')).forEach(x=>caches.delete(x)))}catch(_){}});
+function stop(){clearInterval(BEAT);clearInterval(MOVE);BEAT=MOVE=0}
+function gate(code,it,btn){stop();TOKEN++;vw.replaceChildren();const g=el('div','gate');g.append(el('p','',GATE[code]||'কনটেন্ট খোলা যায়নি।'));
+ if(code==='busy'){const b=el('button','btn','এই ডিভাইসে দেখুন');b.type='button';b.onclick=()=>openItem(it,btn,true);g.append(b)}
+ if(code==='no_access'&&COURSE&&COURSE.is_paid){const a=el('a','btn','ভর্তি হোন');a.href='enroll.html?id='+CID;g.append(a)}vw.append(g)}
+// asks the server every 30 s: is this device still the one allowed to watch?
+function beat(it,btn){clearInterval(BEAT);if(!LOGGED||it.is_preview)return;const my=TOKEN;BEAT=setInterval(async()=>{if(my!==TOKEN)return;const {data,error}=await sb.rpc('view_beat',{p_device:DEV});if(my===TOKEN&&!error&&data&&data!=='ok')gate(data,it,btn)},30000)}
+function moving(host,text){const s=el('div','wmv',text);host.append(s);const go=()=>{s.style.top=8+Math.random()*78+'%';s.style.left=2+Math.random()*50+'%'};go();clearInterval(MOVE);MOVE=setInterval(go,5000)}
+function prog(id,pct){if(!LOGGED||(DONE.get(id)||0)>=pct)return;DONE.set(id,pct);sb.rpc('set_progress',{p_item:id,p_pct:pct}).then(()=>{},()=>{});paint(id)}
+function paint(id){const b=document.querySelector('.it[data-i="'+id+'"] .dn');if(b)b.textContent=(DONE.get(id)||0)>=100?' ✔':(DONE.get(id)||0)>0?' · '+bnN(DONE.get(id))+'%':''}
+function finish(it){if(!LOGGED)return;const f=el('div','foc'),b=el('button','btn sm ghost',(DONE.get(it.id)||0)>=100?'✔ শেষ করেছি':'শেষ করেছি');b.type='button';b.onclick=()=>{prog(it.id,100);b.textContent='✔ শেষ করেছি'};f.append(b);vw.append(f)}
 function wm(host,text){const w=document.createElement('div');w.className='wmk';for(let y=0;y<12;y++)for(let x=0;x<4;x++){const s=document.createElement('span');s.textContent=text;s.style.top=(y*9+(x%2)*4)+'%';s.style.left=(x*28-6)+'%';w.append(s)}host.append(w)}
 function stamp(ctx,w,h,text){ctx.save();ctx.globalAlpha=.16;ctx.fillStyle='#555';ctx.font='bold '+Math.max(14,Math.round(w/38))+'px sans-serif';ctx.rotate(-0.42);const step=Math.round(w/5);for(let y=-h;y<h*1.4;y+=step*0.7)for(let x=-w;x<w*1.5;x+=step*1.9)ctx.fillText(text,x,y);ctx.restore()}
 function msg(t,ok){say($('#m'),t,ok)}
 async function tok(){const {data:{session}}=await sb.auth.getSession();return session?session.access_token:null}
-async function openItem(it,btn){const my=++TOKEN;document.querySelectorAll('.it').forEach(b=>b.classList.toggle('on',b===btn));$('#m').className='msg';
+async function openItem(it,btn,take){stop();CUR=it;const my=++TOKEN;vw.classList.remove('blur');document.querySelectorAll('.it').forEach(b=>b.classList.toggle('on',b===btn));$('#m').className='msg';
  vw.replaceChildren();const l=document.createElement('div');l.className='hint';l.textContent='লোড হচ্ছে…';vw.append(l);
  const t=await tok();const h={'Content-Type':'application/json',apikey:SUPABASE_KEY};if(t)h.Authorization='Bearer '+t;
- let j;try{const r=await fetch(FN,{method:'POST',headers:h,body:JSON.stringify({item_id:it.id})});j=await r.json().catch(()=>({}));
+ let j;try{const r=await fetch(FN,{method:'POST',headers:h,body:JSON.stringify({item_id:it.id,device:DEV,label:DEVL,take:!!take})});j=await r.json().catch(()=>({}));
   if(my!==TOKEN)return;
+  if(!r.ok&&j.code){gate(j.code,it,btn);return}
   if(!r.ok){vw.replaceChildren();msg(r.status===401?'এটি দেখতে লগইন করুন।':r.status===403?'এই কোর্সে আপনার ভর্তি নেই বা মেয়াদ শেষ।':'কনটেন্ট খোলা যায়নি।',false);if(r.status===401){const a=document.createElement('a');a.className='btn sm';a.href='login.html';a.textContent='লগইন';vw.append(a)}return}}
  catch(e){if(my===TOKEN){vw.replaceChildren();msg('নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।',false)}return}
  vw.replaceChildren();
  try{
-  if(j.kind==='bundle'){await showBundle(it.id,j,t,my);return}
+  beat(it,btn);if(it.kind!=='book'&&j.kind!=='pages')prog(it.id,10);
+  if(j.kind==='pages'){showPages(it,j,t,my,btn);return}
+  if(j.kind==='vdo'){const f=document.createElement('iframe');f.dataset.yt='1';f.allow='encrypted-media; fullscreen';f.allowFullscreen=true;f.src='https://player.vdocipher.com/v2/?otp='+encodeURIComponent(j.otp)+'&playbackInfo='+encodeURIComponent(j.playbackInfo);vw.append(f);finish(it);return}
+  if(j.kind==='bundle'){await showBundle(it.id,j,t,my);finish(it);return}
   if(j.youtube_id){const f=document.createElement('iframe');f.dataset.yt='1';f.allow='encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';
-   f.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(j.youtube_id)+'?rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&playsinline=1';vw.append(f);wm(vw,j.watermark);return}
+   f.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(j.youtube_id)+'?rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&playsinline=1';const h=el('div');h.className='vf';h.append(f);vw.append(h);moving(h,j.watermark);finish(it);return}
   if(j.ext==='pdf'){await showPdf(j,my);return}
-  if(j.ext==='html'){const tx=await (await fetch(j.url)).text();if(my!==TOKEN)return;const f=document.createElement('iframe');f.className='nt';f.setAttribute('sandbox','allow-scripts');f.srcdoc=tx;vw.append(f);wm(vw,j.watermark);return}
-  const b=await (await fetch(j.url)).blob();if(my!==TOKEN)return;const bm=await createImageBitmap(b);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);stamp(x,c.width,c.height,j.watermark);vw.append(c);
+  if(j.ext==='html'){const tx=await (await fetch(j.url)).text();if(my!==TOKEN)return;const f=document.createElement('iframe');f.className='nt';f.setAttribute('sandbox','allow-scripts');f.srcdoc=tx;vw.append(f);wm(vw,j.watermark);finish(it);return}
+  const b=await (await fetch(j.url)).blob();if(my!==TOKEN)return;const bm=await createImageBitmap(b);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);stamp(x,c.width,c.height,j.watermark);vw.append(c);finish(it);
  }catch(e){vw.replaceChildren();msg('কনটেন্ট খোলা যায়নি।',false)}}
 async function showBundle(id,j,t,my){
  if(!('serviceWorker' in navigator)){msg('এই ব্রাউজারে ফোল্ডার-কনটেন্ট খোলে না। Chrome বা Edge ব্যবহার করুন।',false);return}
- await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;if(my!==TOKEN)return;
+ const r0=await navigator.serviceWorker.register('sw.js');await r0.update().catch(()=>{});const nw=r0.installing||r0.waiting;
+ if(nw)await new Promise(ok=>{const c=()=>nw.state==='activated'&&ok();nw.addEventListener('statechange',c);c();setTimeout(ok,4000)});const reg=await navigator.serviceWorker.ready;if(my!==TOKEN)return;
  if(reg.active)reg.active.postMessage({type:'purge'});
  const f=document.createElement('iframe');f.className='nt big';f.setAttribute('sandbox','allow-scripts allow-same-origin');f.referrerPolicy='no-referrer';
- f.src=new URL('_b/'+id+'/'+(t||'anon')+'/'+j.entry,location.href).href;vw.append(f);wm(vw,j.watermark)}
+ f.src=new URL('_b/'+id+'/'+(t||'anon')+'~'+DEV+'/'+j.entry,location.href).href;vw.append(f);wm(vw,j.watermark)}
+// page images: one request per page, only for pages that come on screen; the original file is never sent
+function showPages(it,j,t,my,btn){const dpr=Math.min(devicePixelRatio||1,2);let seen=0;
+ async function load(c,tries){try{const h={'Content-Type':'application/json',apikey:SUPABASE_KEY};if(t){const n=await tok();if(n)h.Authorization='Bearer '+n}
+   const r=await fetch(FN,{method:'POST',headers:h,body:JSON.stringify({item_id:it.id,page:+c.dataset.p,device:DEV})});if(my!==TOKEN)return;
+   if(!r.ok){const e=await r.json().catch(()=>({}));if(e.code){gate(e.code,it,btn);return}throw 0}
+   const b=new Uint8Array(await r.arrayBuffer()),k=b.subarray(0,32),d=b.slice(32);for(let i=0;i<d.length;i++)d[i]^=k[i&31];
+   const bm=await createImageBitmap(new Blob([d],{type:'image/webp'}));if(my!==TOKEN)return;c.width=bm.width;c.height=bm.height;c.style.aspectRatio=bm.width+'/'+bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);bm.close();stamp(x,c.width,c.height,j.watermark);
+   seen=Math.max(seen,+c.dataset.p);prog(it.id,Math.max(1,Math.round(seen*100/j.pages)))}
+  catch(e){if(my!==TOKEN)return;if(tries<2)setTimeout(()=>load(c,tries+1),900);else{c.style.cursor='pointer';const x=c.getContext('2d');x.fillStyle='#777';x.font='18px sans-serif';x.fillText('পাতাটি আসেনি। আবার আনতে এখানে চাপুন।',20,50);c.onclick=()=>{c.onclick=null;load(c,0)}}}}
+ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);load(en.target,0)}}),{rootMargin:'500px'});
+ for(let n=1;n<=j.pages;n++){const c=document.createElement('canvas');c.dataset.p=n;c.width=700;c.height=990;c.style.aspectRatio='700/990';c.setAttribute('role','img');c.setAttribute('aria-label','পাতা '+bnN(n));vw.append(c);io.observe(c)}}
 async function showPdf(j,my){const buf=await (await fetch(j.url)).arrayBuffer();if(my!==TOKEN)return;
  const doc=await pdfjsLib.getDocument({data:buf,disableRange:true,enableXfa:false,isEvalSupported:false}).promise;if(my!==TOKEN)return;
  const p1=await doc.getPage(1);const wv=Math.min(vw.clientWidth||800,1000);const base=p1.getViewport({scale:1});const sc=wv/base.width;
@@ -62,14 +82,19 @@ async function showPdf(j,my){const buf=await (await fetch(j.url)).arrayBuffer();
    const pg=await doc.getPage(+c.dataset.p);if(my!==TOKEN)return;const v=pg.getViewport({scale:sc*dpr});c.width=v.width;c.height=v.height;c.style.aspectRatio=v.width+'/'+v.height;
    const x=c.getContext('2d');await pg.render({canvasContext:x,viewport:v}).promise;stamp(x,v.width,v.height,j.watermark)}),{rootMargin:'600px'});
  for(let n=1;n<=doc.numPages;n++){const c=document.createElement('canvas');c.dataset.p=n;c.width=Math.round(base.width*sc);c.height=Math.round(base.height*sc);c.style.aspectRatio=base.width+'/'+base.height;vw.append(c);io.observe(c)}}
+let COURSE=null;
 async function init(){
  if(!/^[0-9a-f-]{36}$/i.test(CID)){$('#li').textContent='কোর্স পাওয়া যায়নি।';return}
  const {data:c}=await sb.from('courses').select('id,title,description,is_paid,price_bdt').eq('id',CID).eq('is_active',true).maybeSingle();
  if(!c){$('#li').textContent='কোর্স পাওয়া যায়নি।';return}
- $('#ct').textContent=c.title;$('#cd').textContent=(c.is_paid?'পেইড কোর্স':'ফ্রি কোর্স')+(c.description?' — '+c.description:'');
+ COURSE=c;const {data:{session}}=await sb.auth.getSession();LOGGED=!!session;$('#ct').textContent=c.title;$('#cd').textContent=(c.is_paid?'পেইড কোর্স':'ফ্রি কোর্স')+(c.description?' — '+c.description:'');
+ const [{data:mine},{data:pg}]=LOGGED?await Promise.all([sb.rpc('has_my_course',{p_course:CID}),sb.from('content_progress').select('item_id,pct')]):[{data:!c.is_paid},{data:[]}];(pg||[]).forEach(x=>DONE.set(x.item_id,x.pct));
+ const me=LOGGED?await getProfile():null;
+ if(c.is_paid&&!mine&&!(me&&me.role==='admin')){const {data:st}=await sb.from('app_settings').select('value').eq('key','enroll').maybeSingle();const e=$('#en');e.hidden=false;e.append(el('b','','কোর্স ফি '+bnN(c.price_bdt||0)+' টাকা'),el('p','hint',st&&st.value.on?'ভর্তি হলে এই কোর্সের সব ক্লাস ও নোট এখানে খুলে যাবে।':'এই কোর্সে ভর্তি হতে শিক্ষকের সাথে যোগাযোগ করুন: 01710056730'));if(st&&st.value.on){const a=el('a','btn','ভর্তি হোন');a.href='enroll.html?id='+CID;e.append(a)}}
  const {data}=await sb.from('course_items').select('id,title,kind,is_preview,sort_order').eq('course_id',CID).order('sort_order').order('created_at');
  ITEMS=data||[];const li=$('#li');li.replaceChildren();
  if(!ITEMS.length){li.textContent='কনটেন্ট শীঘ্রই আসছে।';return}
- ITEMS.forEach(it=>{const b=document.createElement('button');b.type='button';b.className='it';b.textContent=KIND[it.kind]+' '+it.title+(it.is_preview?' (ফ্রি প্রিভিউ)':'');b.onclick=()=>openItem(it,b);li.append(b)})}
+ ITEMS.forEach(it=>{const b=document.createElement('button');b.type='button';b.className='it';b.textContent=KIND[it.kind]+' '+it.title+(it.is_preview?' (ফ্রি প্রিভিউ)':'');b.dataset.i=it.id;b.append(el('span','dn'));b.onclick=()=>openItem(it,b);li.append(b);paint(it.id)});
+ const w=new URLSearchParams(location.search).get('item');if(w){const i=ITEMS.find(x=>x.id===w);if(i)openItem(i,document.querySelector('.it[data-i="'+w+'"]'))}}
 init();
 </script></body></html>
