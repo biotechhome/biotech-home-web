@@ -41,6 +41,7 @@ async function pageAll(make){ // every page, stable order supplied by the caller
   return out}
 
 async function fetchYear(y){
+  if(S.me?.staff){const r=await sb.rpc('staff_year',{p_year:y});if(r.error)throw r.error;return{year:y,at:Date.now(),care:null,...r.data}}
   const [ps,bs,fe,at,ex,mk,care]=await Promise.all([
     pageAll(o=>sb.from('profiles').select('id,student_code,app_id,full_name,mobile,status,class_time,photo_path,batch_members(batch_id)',o).eq('role','student').eq('session_year',y).order('id')),
     pageAll(o=>sb.from('batches').select('id,name,session_year,is_active',o).eq('session_year',y).order('id')),
@@ -83,6 +84,7 @@ const times=()=>{const d=['২টা','৩টা','৪টা','৫টা','৬�
 function applyLocal(o){const m=S[T[o.t].store],k=kOf(o.t,o.k);if(o.op==='del')m.delete(k);else m.set(k,{...o.k,...o.v});S._ix=null}
 // list: [{t,op,k,v,label}]  Saves locally first, then sends.
 async function save(list){
+  if(S.me?.staff&&list.some(n=>n.op==='del')){toast('সহকারী কিছু মুছতে পারেন না');return false}
   if(!await window.mayWrite())return false;
   const have=await opsAll(),now=Date.now();
   await idb('ops','readwrite',st=>{for(const n of list){
@@ -145,7 +147,7 @@ async function whoami(){ // {me} | {offline:true} | {}
     const s=r.data.session;if(!s)return cached&&r.error&&isNet({error:r.error})?{me:cached,offline:true}:{};
     const p=await sb.from('profiles').select('id,full_name,role,status').eq('id',s.user.id).maybeSingle();
     if(p.error)return cached&&cached.id===s.user.id&&isNet(p)?{me:cached,offline:true}:{};
-    if(!p.data||p.data.role!=='admin'||p.data.status!=='active')return{denied:true};
+    if(!p.data||p.data.role!=='admin'||p.data.status!=='active'){const q=await sb.rpc('my_staff');if(q.error&&isNet(q)&&cached?.id===s.user.id&&cached.staff)return{me:cached,offline:true};if(!q.data)return{denied:true};const me={...p.data,staff:q.data.kind};await kvSet('years',q.data.years);await kvSet('me',me);return{me}}
     await kvSet('me',p.data);return{me:p.data}}
   catch(e){return cached?{me:cached,offline:true}:{}}}
 async function wipeLocal(){await idb('kv','readwrite',s=>s.clear());await idb('ops','readwrite',s=>s.clear())}

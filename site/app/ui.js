@@ -28,16 +28,16 @@ const IC={h:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/
 const TABS=[['home','হোম','h'],['students','শিক্ষার্থী','s'],['att','উপস্থিতি','a'],['pay','পেমেন্ট','p'],['more','আরও','m']];
 const TABOF={fast:'att',c_gnum:'students',claims:'more',s:'students',new:'students',edit:'students',dup:'students',master:'students',scan:'att',month:'att'};
 let leave=null;
-function render(){const p=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent);const v=V[p[0]]?p[0]:'home';
+function render(){const p=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent);const v=V[p[0]]&&(!S.me?.staff||SOK[S.me.staff].v.includes(p[0]))?p[0]:'home';
   if(leave){leave();leave=null}const top=TABS.some(t=>t[0]===v);
   $('#top').hidden=$('#nav').hidden=false;$('#back').hidden=top;
-  const cur=top?v:(TABOF[v]||'more');$('#nav').innerHTML=TABS.map(([k,t,i])=>`<a href="#${k}"${k===cur?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join('');
-  const r=V[v](...p.slice(1));$('#title').textContent=r.t;$('#v').innerHTML=r.h;document.title=r.t+' — Biotech Home';r.w&&r.w($('#v'));onSync()}
+  const cur=top?v:(TABOF[v]||'more');$('#nav').innerHTML=TABS.filter(t=>!S.me?.staff||SOK[S.me.staff].v.includes(t[0])).map(([k,t,i])=>`<a href="#${k}"${k===cur?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join('');
+  const r=S.me?.staff&&v==='home'?staffHome():V[v](...p.slice(1));$('#title').textContent=r.t;$('#v').innerHTML=r.h;document.title=r.t+' — Biotech Home';r.w&&r.w($('#v'));onSync()}
 const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
 function redraw(){const y=scrollY,b=$$('.list,.tw').map(e=>[e.scrollTop,e.scrollLeft]);render();scrollTo(0,y);$$('.list,.tw').forEach((e,i)=>{if(b[i]){e.scrollTop=b[i][0];e.scrollLeft=b[i][1]}})}
 window.onSync=()=>{const b=$('#sync');if(!b)return;const bad=S.ops.filter(o=>o.err||o.conflict).length,n=S.ops.length;
   b.className='sync '+(bad?'e':n||!navigator.onLine?'w':'k');b.textContent=bad?`${bn(bad)}টি দেখুন`:n?(navigator.onLine?`${bn(n)}টি যাচ্ছে…`:`${bn(n)}টি জমা`):navigator.onLine?'✓ সব জমা হয়েছে':'অফলাইন'};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&H[b.dataset.a]&&!b.disabled){H[b.dataset.a](b.dataset,b,e)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&H[b.dataset.a]&&!b.disabled&&(!S.me?.staff||SOK.h.includes(b.dataset.a))){H[b.dataset.a](b.dataset,b,e)}});
 document.addEventListener('change',e=>{const k=e.target.dataset?.f;if(k){F[k]=e.target.value;render()}});
 
 const opt=(l,v,all)=>(all!=null?`<option value="">${all}</option>`:'')+l.map(o=>{const[a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`}).join('');
@@ -133,13 +133,13 @@ async function patchProfile(id,o){const r=await sb.from('profiles').update(o).eq
 
 function clash(mobile,batches,skip){return[...S.students.values()].filter(s=>s.id!==skip&&s.mobile===mobile).map(s=>({s,hard:s.batches.some(b=>batches.includes(b))}))}
 V.new=()=>({t:'নতুন শিক্ষার্থী',h:`<form class="card" id="nf"><label for="n1">নাম</label><input id="n1" maxlength="80" required autocomplete="off"><label for="n2">মোবাইল</label><input id="n2" inputmode="numeric" placeholder="01XXXXXXXXX" required>
-  <label for="n9">অভিভাবকের মোবাইল</label><input id="n9" inputmode="numeric" placeholder="01XXXXXXXXX"><div class="g2"><div><label for="n10">অভিভাবকের নাম (চাইলে)</label><input id="n10" maxlength="80" autocomplete="off"></div><div><label for="n11">কলেজ (চাইলে)</label><input id="n11" maxlength="100" list="ncl"><datalist id="ncl">${colleges()}</datalist></div></div>
+  <label for="n9">অভিভাবকের মোবাইল</label><input id="n9" inputmode="numeric" placeholder="01XXXXXXXXX"><div class="g2"><div><label for="n10">অভিভাবকের নাম (চাইলে)</label><input id="n10" maxlength="80" autocomplete="off"></div><div><label for="n11">কলেজ (চাইলে)</label><input id="n11" maxlength="100" list="ncl"><datalist id="ncl">${colleges()}</datalist></div></div>${ck('refer')?'<label for="n12">কার মাধ্যমে এসেছে (আইডি, চাইলে)</label><input id="n12" inputmode="text" autocomplete="off" placeholder="যেমন ১২ বা 27-12">':''}
   <div class="g2"><div><label for="n3">ব্যাচ</label><select id="n3" required>${opt(S.batches.map(b=>[b.id,b.name]),F.batch,'বেছে নিন')}</select></div><div><label for="n4">সময়</label><select id="n4">${opt(times(),F.time,'বেছে নিন')}</select></div></div>
   <label for="n5">ছবি (চাইলে)</label><input id="n5" type="file" accept="image/*">
   <div class="g3" style="align-items:end"><div><label for="n6">পেমেন্ট (চাইলে)</label><select id="n6">${opt([['paid','পরিশোধ'],['due','বকেয়া'],['partial','আংশিক']],'','না')}</select></div><div><label for="n7">মাস</label><select id="n7">${opt(monKeys().map(k=>[k,monBn(k)]),curMon())}</select></div><div><label for="n8">টাকা (আংশিক)</label><input id="n8" inputmode="numeric"></div></div>
   <p class="mut">আইডি ও পিন নিজে থেকে তৈরি হবে। সাল: ${bn(S.year)}</p><button class="btn f" id="nb">যোগ করুন</button></form>`,
   w:()=>$('#nf').onsubmit=async e=>{e.preventDefault();if(!needNet()||!await mayWrite())return;const name=$('#n1').value.trim().replace(/\s+/g,' '),mobile=en($('#n2').value).replace(/\D/g,''),b=$('#n3').value,ti=$('#n4').value,ph=$('#n5').files[0],fs=$('#n6').value;
-    if(name.length<2)return toast('নাম লিখুন');if(!MOBILE.test(mobile))return toast('১১ সংখ্যার সঠিক মোবাইল দিন');const gm=en($('#n9').value).replace(/\D/g,'').replace(/^88(?=01)/,'');if(gm&&!MOBILE.test(gm))return toast('অভিভাবকের ১১ সংখ্যার সঠিক নম্বর দিন'),$('#n9').focus();if(!gm&&!await ask('অভিভাবকের নম্বর দেওয়া হয়নি। এখন না দিলে পরে শিক্ষার্থীর ফাইলে দিতে হবে।','নম্বর ছাড়াই যোগ করুন','নম্বর দেব'))return;let fee;
+    if(name.length<2)return toast('নাম লিখুন');if(!MOBILE.test(mobile))return toast('১১ সংখ্যার সঠিক মোবাইল দিন');const gm=en($('#n9').value).replace(/\D/g,'').replace(/^88(?=01)/,'');if(gm&&!MOBILE.test(gm))return toast('অভিভাবকের ১১ সংখ্যার সঠিক নম্বর দিন'),$('#n9').focus();if(!gm&&!await ask('অভিভাবকের নম্বর দেওয়া হয়নি। এখন না দিলে পরে শিক্ষার্থীর ফাইলে দিতে হবে।','নম্বর ছাড়াই যোগ করুন','নম্বর দেব'))return;let rf=null;const rq=$('#n12')?.value.trim();if(rq){rf=await findRef(rq);if(!rf)return toast('রেফারেলের আইডিটি পাওয়া যায়নি'),$('#n12').focus()}let fee;
     if(fs){const[y,m]=$('#n7').value.split('|'),am=en($('#n8').value).trim();if(fs==='partial'&&!/^[1-9]\d{0,5}$/.test(am))return toast('আংশিক হলে টাকার পরিমাণ দিন');fee={month:m,year:+y,status:fs,...(fs==='partial'?{amount:+am}:{})}}
     const c=clash(mobile,[b]),hard=c.some(x=>x.hard);
     if(c.length&&!await ask(`এই মোবাইল নম্বরে আগে থেকেই আছে${hard?' (একই ব্যাচে)':''}: `+c.map(x=>x.s.name).join(', ')+(hard?'\n\nভাইবোন হলে যোগ করুন। একই জনকে দুবার লিখে থাকলে বাতিল করুন।':'\nতবুও যোগ করবেন?'),hard?'ভাইবোন, যোগ করুন':'যোগ করুন'))return;
@@ -148,7 +148,7 @@ V.new=()=>({t:'নতুন শিক্ষার্থী',h:`<form class="card
       if(ph)try{await putPhoto(j.id,ph)}catch(x){warn='ছবি রাখা যায়নি, প্রোফাইল থেকে আবার দিন।'}
       const s={id:j.id,code:j.student_code,app_id:+j.student_code.split('-')[1],name,mobile,status:'active',time:ti,photo:ph&&!warn?j.id+'/photo.jpg':'',batches:(j.warnings||[]).includes('batch')?[]:[b]};S.students.set(s.id,s);
       if(fee&&!(j.warnings||[]).includes('fee')){const r={student_id:s.id,fee_month:fee.month,fee_year:fee.year,status:fee.status,amount_bdt:fee.amount??null};S.fees.set(kOf('fee_payments',r),r)}
-      S._ix=null;saveSnapSoon();try{await putInfo(s.id,{guardian_mobile:gm||null,guardian_name:$('#n10').value.trim()||null,college:$('#n11').value.trim()||null,joined_on:ymd(new Date())})}catch(x){warn+=' অভিভাবকের তথ্য রাখা যায়নি, ফাইল থেকে আবার দিন।'}if((j.warnings||[]).length)warn+=' ব্যাচ বা পেমেন্ট বসেনি, প্রোফাইলে দেখে দিন।';await showPin(s,j);if(warn)await tell(warn);go('s/'+s.id)}
+      S._ix=null;saveSnapSoon();try{await putInfo(s.id,{guardian_mobile:gm||null,guardian_name:$('#n10').value.trim()||null,college:$('#n11').value.trim()||null,joined_on:ymd(new Date()),...(rf?{referred_by:rf}:{})})}catch(x){warn+=' অভিভাবকের তথ্য রাখা যায়নি, ফাইল থেকে আবার দিন।'}if((j.warnings||[]).length)warn+=' ব্যাচ বা পেমেন্ট বসেনি, প্রোফাইলে দেখে দিন।';await showPin(s,j);if(warn)await tell(warn);go('s/'+s.id)}
     catch(x){btn.disabled=false;btn.textContent='যোগ করুন';tell(x.message)}}});
 V.edit=id=>{const s=S.students.get(id);if(!s)return V.s(id);return{t:'তথ্য বদলান',h:`<form class="card" id="ef"><label for="e1">নাম</label><input id="e1" maxlength="80" value="${esc(s.name)}"><label for="e4">সময়</label><select id="e4">${opt(times(),s.time,'নেই')}</select>
   <label>ব্যাচ</label>${S.batches.map(b=>`<label style="color:inherit"><input type="checkbox" name="b" value="${b.id}"${s.batches.includes(b.id)?' checked':''}>${esc(b.name)}</label>`).join('')}

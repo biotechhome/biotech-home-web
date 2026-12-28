@@ -1,14 +1,14 @@
 'use strict';
 const script=src=>new Promise((ok,no)=>{if($(`script[src="${src}"]`)?.dataset.ok)return ok();const s=document.createElement('script');s.src=src;s.onload=()=>{s.dataset.ok=1;ok()};s.onerror=()=>no(new Error('ফাইল আনা যায়নি, ইন্টারনেট দেখুন।'));document.body.append(s)});
 const M=(h,t)=>`<a href="#${h}">${t}</a>`;
-V.more=()=>({t:'আরও',h:`${S.ops.length?`<div class="menu" style="margin-bottom:12px">${M('ops','জমা থাকা তথ্য: '+bn(S.ops.length)+'টি')}</div>`:''}
+V.more=()=>({t:'আরও',h:S.me?.staff?staffMore():`${S.ops.length?`<div class="menu" style="margin-bottom:12px">${M('ops','জমা থাকা তথ্য: '+bn(S.ops.length)+'টি')}</div>`:''}
 <h2 style="margin-top:0">পরীক্ষা</h2><div class="menu">${M('exams','পরীক্ষা সেটআপ')}${M('quick','দ্রুত মার্ক এন্ট্রি')}${M('result','ফল ও র‍্যাংক')}${M('online','অনলাইন পরীক্ষার র‍্যাংক')}</div>
-<h2>অনলাইন</h2><div class="menu">${M('online','অনলাইন কোর্স')}</div>
+<h2>অনলাইন</h2><div class="menu">${M('course','অনলাইন কোর্স')}${M('leads','আগ্রহ ও নতুন ভর্তি')}</div>
   <h2>শিক্ষার্থী ধরে রাখা</h2><div class="menu">${CTOOLS.filter(c=>ck(c[0])).map(c=>M('c_'+c[0],c[1])).join('')}${M('care','সুবিধা চালু / বন্ধ')}</div>
-  <h2>শিক্ষার্থীর সুবিধা</h2><div class="menu">${M('cls','সুবিধা ও হোমপেজ')}${M('ask','প্রশ্নের বাক্স')}${M('feed','মতামত')}${M('backup','মিস করা ক্লাস')}</div>
+  <h2>শিক্ষার্থীর সুবিধা</h2><div class="menu">${M('cls','সুবিধা ও হোমপেজ')}${M('ask','প্রশ্নের বাক্স')}${M('feed','মতামত')}${M('story','শিক্ষার্থীর অভিজ্ঞতা')}${M('backup','মিস করা ক্লাস')}</div>
   <h2>যোগাযোগ</h2><div class="menu">${M('msg','গ্রুপ মেসেজ')}${M('com','মেসেজ / মন্তব্য')}${M('cards','QR কার্ড')}<a href="../admin.html">ওয়েবসাইট অ্যাডমিন</a></div>
 <h2>তথ্য</h2><div class="menu">${M('import','পুরোনো ব্যাকআপ আনুন')}${M('export','ব্যাকআপ নিন')}${M('sheet','Google Sheet')}</div>
-<h2>সেটিংস</h2><div class="menu">${M('lists','ব্যাচ, সময় ও সাল')}${M('set','দেখার ধরন ও লক')}</div>`});
+<h2>সেটিংস</h2><div class="menu">${M('lists','ব্যাচ, সময় ও সাল')}${M('staff','সহকারীর লগইন')}${M('set','দেখার ধরন ও লক')}</div>`});
 
 /* outbox */
 V.ops=()=>{const d=o=>o.op==='del'?'মুছবে':o.t==='exam_marks'?(o.v.present?'নম্বর '+bn(o.v.marks):'অনুপস্থিত'):o.t==='exams'?o.v.name:ST[o.v.status]+(o.v.amount_bdt!=null?' ৳'+bn(o.v.amount_bdt):'');

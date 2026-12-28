@@ -1,6 +1,6 @@
 'use strict';
 /* student facilities: switches, home page, question box, feedback, missed classes; teacher's score board and task lists */
-const CSW=[['progress','শিক্ষার্থীর উন্নতির পাতা','নিজের নম্বরের গ্রাফ ও অধ্যায় অনুযায়ী ফল'],['ask','প্রশ্ন করো বাক্স','নাম ছাড়া প্রশ্ন, উত্তর ওয়েবসাইটে'],['feedback','বেনামি মতামত','মাসে একবার, শুধু আপনি পড়বেন'],['catchup','মিস করা ক্লাসের ব্যাকআপ','অনুপস্থিত শিক্ষার্থী সেই দিনের পড়া দেখবে']];
+const CSW=[['progress','শিক্ষার্থীর উন্নতির পাতা','নিজের নম্বরের গ্রাফ ও অধ্যায় অনুযায়ী ফল'],['ask','প্রশ্ন করো বাক্স','নাম ছাড়া প্রশ্ন, উত্তর ওয়েবসাইটে'],['feedback','বেনামি মতামত','মাসে একবার, শুধু আপনি পড়বেন'],['catchup','মিস করা ক্লাসের ব্যাকআপ','অনুপস্থিত শিক্ষার্থী সেই দিনের পড়া দেখবে'],['stories','শিক্ষার্থীর অভিজ্ঞতা','সম্মতি নিয়ে লেখা, আপনি অনুমোদন দিলে হোমপেজে']];
 let cs={};
 const csLoad=async()=>cs=Object.fromEntries((await oq(sb.from('app_settings').select('key,value').in('key',['student','home']))).map(r=>[r.key,r.value]));
 V.cls=()=>net('সুবিধা ও হোমপেজ',async()=>{await csLoad();const row=(k,t,d,o)=>`<div class="li"><span class="m">${t}<small>${d}</small></span><button class="btn s ${o?'':'n'}" data-a="clsw" data-k="${k}" aria-pressed="${!!o}">${o?'চালু আছে':'বন্ধ আছে'}</button></div>`;
