@@ -5,12 +5,13 @@
 <nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
 
 <main class="auth"><div class="card box"><h1>অনলাইন শিক্ষার্থী নিবন্ধন</h1><p class="sub" style="margin:0">নিবন্ধনের পর শিক্ষক অনুমোদন দিলে কনটেন্ট দেখতে পারবেন।</p>
-<form id="f"><label>পূর্ণ নাম</label><input id="nm" autocomplete="name" maxlength="80"><label>মোবাইল নম্বর</label><input id="mo" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="username"><label>পাসওয়ার্ড</label><input id="pw" type="password" autocomplete="new-password"><div class="hint">কমপক্ষে ৮ অক্ষর</div>
+<form id="f"><label>পূর্ণ নাম</label><input id="nm" autocomplete="name" maxlength="80"><label>মোবাইল নম্বর</label><input id="mo" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="username"><label for="gm">অভিভাবকের মোবাইল নম্বর</label><input id="gm" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX"><label for="gn">অভিভাবকের নাম (চাইলে)</label><input id="gn" maxlength="80"><label for="co">কলেজ (চাইলে)</label><input id="co" maxlength="100"><label>পাসওয়ার্ড</label><input id="pw" type="password" autocomplete="new-password"><div class="hint">কমপক্ষে ৮ অক্ষর</div>
 <button class="btn full" id="go">নিবন্ধন করুন</button><div id="m" class="msg"></div></form>
 <p class="hint" style="text-align:center;margin-top:16px">আগে থেকেই নিবন্ধিত? <a href="login.html">লগইন</a></p></div></main>
 <script src="js/vendor/supabase.js"></script><script src="js/app.js"></script><script>
-$('#f').onsubmit=async e=>{e.preventDefault();const m=$('#m'),btn=$('#go'),nm=$('#nm').value.trim(),mo=$('#mo').value.trim(),pw=$('#pw').value;
- if(nm.length<2)return say(m,'নাম লিখুন।');if(!MOBILE.test(mo))return say(m,'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।');if(pw.length<8)return say(m,'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
- btn.disabled=true;const {error}=await sb.auth.signUp({email:mEmail(mo),password:pw,options:{data:{full_name:nm,mobile:mo}}});btn.disabled=false;
- if(error)return say(m,bnErr(error));await sb.auth.signOut();say(m,'নিবন্ধন সম্পন্ন! শিক্ষক অনুমোদন দিলে লগইন করতে পারবেন।',true);$('#f').reset()};
+const enD=s=>s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+$('#f').onsubmit=async e=>{e.preventDefault();const m=$('#m'),btn=$('#go'),nm=$('#nm').value.trim(),mo=enD($('#mo').value).replace(/\D/g,''),gm=enD($('#gm').value).replace(/\D/g,'').replace(/^88(?=01)/,''),pw=$('#pw').value;
+ if(nm.length<2)return say(m,'নাম লিখুন।');if(!MOBILE.test(mo))return say(m,'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।');if(!MOBILE.test(gm))return say(m,'অভিভাবকের সঠিক মোবাইল নম্বর দিন।');if(pw.length<8)return say(m,'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
+ btn.disabled=true;const {error}=await sb.auth.signUp({email:mEmail(mo),password:pw,options:{data:{full_name:nm,mobile:mo,guardian_mobile:gm,guardian_name:$('#gn').value.trim(),college:$('#co').value.trim()}}});btn.disabled=false;
+ if(error)return say(m,bnErr(error));await sb.auth.signOut();say(m,'নিবন্ধন সম্পন্ন! এখন মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করে কোর্স বেছে নিন।',true);$('#f').reset()};
 </script></body></html>

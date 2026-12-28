@@ -7,6 +7,7 @@
 <div id="m" class="msg" role="status"></div>
 <div id="wt" hidden class="card" style="margin-bottom:18px"></div>
 <section class="card" id="lb" hidden style="margin-bottom:18px"><h2 style="margin-top:0">লাইভ ক্লাস</h2><div id="lv"></div></section>
+<section class="card" id="bk" hidden style="margin-bottom:18px"><h2 style="margin-top:0">যে ক্লাস মিস করেছ</h2><p class="hint">ক্লাসে না থাকলেও এখানে দেখে পড়া পূরণ করে নাও।</p><div id="bl"></div></section>
 <h2>আমার কোর্স</h2><div class="grid" id="cs"><p class="hint">লোড হচ্ছে…</p></div>
 <div id="ob" hidden><h2 style="margin-top:30px">আরও কোর্স</h2><div class="grid" id="oc"></div></div>
 <p style="margin-top:26px"><a href="dashboard.html">← ড্যাশবোর্ড</a></p></main>
@@ -31,6 +32,7 @@ async function join(id,b,take){b.disabled=true;const {data,error}=await sb.rpc('
  const mine=mc.data||[];mine.forEach(c=>{const a=el('a','card tile');a.href='course.html?id='+c.id;a.append(el('b','',c.title));const pc=c.items?Math.min(100,Math.round((P[c.id]||0)/c.items)):0;const bar=el('div','bar'),i=el('i');i.style.width=pc+'%';bar.append(i);a.append(bar,el('span','','দেখা হয়েছে '+bnN(pc)+'% · মোট '+bnN(c.items)+'টি'));if(c.expires_at)a.append(el('div','hint','মেয়াদ: '+new Date(c.expires_at).toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'})));cs.append(a)});
  if(!mine.length)cs.append(el('p','hint',me.status==='pending'?'এখনো কোনো কোর্স খোলা হয়নি। কোর্সে ভর্তি হলে এখানে দেখা যাবে।':'এখনো কোনো কোর্সে ভর্তি হননি।'));
  const have=new Set(mine.map(c=>c.id)),oth=(all.data||[]).filter(c=>c.is_paid&&!have.has(c.id));if(oth.length){$('#ob').hidden=false;oth.forEach(c=>{const a=el('a','card tile');a.href=S.enroll&&S.enroll.on?'enroll.html?id='+c.id:'course.html?id='+c.id;a.append(el('b','',c.title),el('span','','কোর্স ফি '+bnN(c.price_bdt||0)+' টাকা'));$('#oc').append(a)})}
+ sb.rpc('my_backups').then(({data})=>{if(!data||!data.length)return;$('#bk').hidden=false;const D=d=>new Date(d+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long'});data.forEach(x=>{const r=el('div','lv'),d=el('div');d.append(el('b','',x.title),el('div','hint',D(x.class_date)+'-এর ক্লাস'+(x.note?' · '+x.note:'')+' · '+D(x.open_until)+' পর্যন্ত খোলা'));const a=el('a','btn sm','দেখো');a.href='course.html?id='+x.course_id+'&item='+x.item_id+'&one=1';r.append(d,a);$('#bl').append(r)})});
  if(S.live&&S.live.on){const {data}=await sb.from('live_classes').select('id,course_id,title,starts_at,minutes,cancelled,recording_item,courses(title)').gte('starts_at',new Date(Date.now()-14*864e5).toISOString()).order('starts_at').limit(60);
   const n=Date.now(),end=x=>+new Date(x.starts_at)+x.minutes*6e4;L=[...(data||[]).filter(x=>end(x)>=n),...(data||[]).filter(x=>end(x)<n).reverse()];drawLive();setInterval(drawLive,20000)}
 })();

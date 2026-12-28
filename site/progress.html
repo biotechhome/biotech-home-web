@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>আমার উন্নতি — Biotech Home</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/online.css"><script>try{var t=localStorage.getItem("bh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo-clear.png" alt="Biotech Home"></a>
+<nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
+<main class="wrap" style="padding:20px 20px 40px"><div class="pagehead"><h1>আমার উন্নতি</h1><p class="sub" id="hi"></p></div><div id="m" class="msg" role="status"></div>
+<div id="bx" hidden><div class="grid" id="sm" style="margin-bottom:18px"></div>
+<section class="card" style="margin-bottom:18px"><h2 style="margin-top:0">পরীক্ষায় আমার নম্বর (%)</h2><div id="ch"></div></section>
+<section class="card" id="cps" style="margin-bottom:18px"><h2 style="margin-top:0">অধ্যায় অনুযায়ী</h2><p class="hint">যে অধ্যায়ে কম, সেটা আগে ঝালাই করে নাও।</p><div id="cp"></div></section>
+<section class="card"><h2 style="margin-top:0">সব পরীক্ষা</h2><div class="tw"><table><thead><tr><th>পরীক্ষা</th><th>তারিখ</th><th>MCQ</th><th>CQ</th><th>মোট</th><th>%</th></tr></thead><tbody id="tb"></tbody></table></div></section></div>
+<p style="margin-top:22px"><a href="dashboard.html">← ড্যাশবোর্ড</a></p></main>
+<footer class="foot"><div class="wrap">© Biotech Home, রাধাবল্লভ, রংপুর · মো. মোকছেদুর রহমান (রিপন) · <a href="https://www.youtube.com/@reponsathi">YouTube</a></div></footer><script src="js/vendor/supabase.js"></script><script src="js/app.js"></script><script src="js/secure.js"></script><script>
+(async()=>{const me=await requireLogin();if(!me)return;$('#hi').textContent=me.full_name;const {data:st}=await sb.from('app_settings').select('value').eq('key','student').maybeSingle();
+ if(!st||!st.value.progress){say($('#m'),'এই পাতাটি এখনো চালু হয়নি।');return}
+ const [mk,at]=await Promise.all([sb.from('exam_marks').select('marks,present,mcq,cq,exams(name,max_marks,app_id,exam_date,chapter,mcq_max,cq_max)').eq('student_id',me.id),sb.from('daily_attendance').select('att_date,status').eq('student_id',me.id).order('att_date',{ascending:false}).limit(400)]);
+ if(mk.error||at.error){say($('#m'),'তথ্য আনা যায়নি। পাতাটি রিফ্রেশ করুন।');return}
+ const M=mk.data.filter(x=>x.exams).sort((a,b)=>(a.exams.exam_date||'').localeCompare(b.exams.exam_date||'')||a.exams.app_id-b.exams.app_id),P=M.filter(x=>x.present&&x.marks!=null).map(x=>({...x,p:Math.round(x.marks*100/x.exams.max_marks)}));
+ $('#bx').hidden=false;const card=(v,t,s)=>{const d=el('div','card stat');d.append(el('b','',v),el('span','',t));if(s)d.append(el('div','hint',s));$('#sm').append(d)},avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+ if(P.length){const l=P.slice(-3).map(x=>x.p),b=P.slice(-6,-3).map(x=>x.p),d=b.length?avg(l)-avg(b):null;card(bnN(avg(l))+'%','শেষ '+bnN(l.length)+' পরীক্ষার গড়',d==null?'':d>0?'▲ আগের চেয়ে '+bnN(d)+'% বেশি':d<0?'▼ আগের চেয়ে '+bnN(-d)+'% কম':'আগের মতোই আছে');card(bnN(Math.max(...P.map(x=>x.p)))+'%','আমার সেরা ফল',P.reduce((a,b)=>b.p>=a.p?b:a).exams.name)}
+ const A=at.data;if(A.length)card(bnN(Math.round(A.filter(x=>x.status==='present').length*100/A.length))+'%','উপস্থিতি',bnN(A.length)+' দিনের মধ্যে '+bnN(A.filter(x=>x.status==='present').length)+' দিন');card(bnN(P.length)+' / '+bnN(M.length),'পরীক্ষা দিয়েছি');
+ chart(P.slice(-12));const C=new Map();P.forEach(x=>{const k=x.exams.chapter;if(k)C.set(k,[...(C.get(k)||[]),x.p])});const cs=[...C].map(([k,v])=>[k,avg(v)]).sort((a,b)=>a[1]-b[1]);if(!cs.length)$('#cps').hidden=true;
+ cs.forEach(([k,v])=>{const r=el('div','cpr'),t=el('div','cpt'),b=el('div','bar'),i=el('i');t.append(el('span','',k),el('b','',bnN(v)+'%'));i.style.width=v+'%';if(v<50)i.className='lo';b.append(i);r.append(t,b);$('#cp').append(r)});
+ M.slice().reverse().forEach(x=>{const tr=el('tr'),e=x.exams;[e.name,e.exam_date?new Date(e.exam_date+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'short',year:'numeric'}):'—',x.mcq!=null?bnN(x.mcq)+'/'+bnN(e.mcq_max):'—',x.cq!=null?bnN(x.cq)+'/'+bnN(e.cq_max):'—',x.present?bnN(x.marks)+'/'+bnN(e.max_marks):'অনুপস্থিত',x.present?bnN(Math.round(x.marks*100/e.max_marks))+'%':'—'].forEach(v=>tr.append(el('td','',v)));$('#tb').append(tr)});
+ if(!M.length){const tr=el('tr'),td=el('td','','এখনো কোনো পরীক্ষার নম্বর যোগ হয়নি।');td.colSpan=6;tr.append(td);$('#tb').append(tr)}
+})();
+function chart(P){const box=$('#ch');if(P.length<2){box.append(el('p','hint',P.length?'আরেকটি পরীক্ষা দিলে এখানে গ্রাফ দেখা যাবে।':'এখনো কোনো পরীক্ষার নম্বর নেই।'));return}
+ const W=Math.max(300,Math.min(900,box.clientWidth||600)),H=230,L=40,R=14,T=22,B=30,N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg');s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('role','img');s.setAttribute('aria-label','পরীক্ষার নম্বরের গ্রাফ: '+P.map(x=>x.exams.name+' '+x.p+'%').join(', '));s.style.width='100%';
+ const X=i=>L+(W-L-R)*i/(P.length-1),Y=v=>T+(H-T-B)*(1-v/100),A=(n,o,t)=>{const e=document.createElementNS(N,n);for(const k in o)e.setAttribute(k,o[k]);if(t!=null)e.textContent=t;s.append(e);return e};
+ [0,50,100].forEach(v=>{A('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'});A('text',{x:L-8,y:Y(v)+4,'text-anchor':'end','font-size':12,fill:'var(--mut)'},bnN(v))});
+ A('polyline',{points:P.map((x,i)=>X(i)+','+Y(x.p)).join(' '),fill:'none',stroke:'var(--red)','stroke-width':2.5,'stroke-linejoin':'round'});
+ P.forEach((x,i)=>{const c=A('circle',{cx:X(i),cy:Y(x.p),r:5,fill:'var(--red)',stroke:'var(--card)','stroke-width':2});const t=document.createElementNS(N,'title');t.textContent=x.exams.name+': '+bnN(x.p)+'%';c.append(t);if(P.length<9||i===P.length-1)A('text',{x:X(i),y:Y(x.p)-11,'text-anchor':i===0?'start':i===P.length-1?'end':'middle','font-size':13,fill:'var(--ink)'},bnN(x.p));
+  if(P.length<7||i%2===0)A('text',{x:X(i),y:H-9,'text-anchor':i===0?'start':i===P.length-1?'end':'middle','font-size':11.5,fill:'var(--mut)'},x.exams.exam_date?new Date(x.exams.exam_date+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'short'}):bnN(i+1))});box.append(s)}
+</script></body></html>

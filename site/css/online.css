@@ -27,3 +27,7 @@ body,button,input,select{font-family:"Tiro Bangla","Hind Siliguri",serif}
 .vf{position:relative;overflow:hidden;border-radius:12px}
 .steps{list-style:bengali}
 .nav a.btn,.nav a.btn:hover{color:#fff;background:var(--red)}
+.cpr{margin:12px 0}.cpt{display:flex;justify-content:space-between;gap:12px}.bar i.lo{background:var(--gold)}
+.rate{border:0;padding:0;margin:12px 0}.rate legend{font-weight:600;font-size:15px;padding:0}.rate>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.rate label{margin:0;cursor:pointer}.rate input{position:absolute;opacity:0;width:1px}.rate span{display:block;border:1.5px solid var(--line);border-radius:99px;padding:8px 16px}.rate input:checked+span{background:var(--red);border-color:var(--red);color:#fff}.rate input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.qa{margin-bottom:10px}.qa summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.qa summary b{white-space:pre-wrap}.qa p{white-space:pre-wrap;margin:12px 0 0}
+.stat b{display:block;font-size:30px;line-height:1.25;color:var(--red)}

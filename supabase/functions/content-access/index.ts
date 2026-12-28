@@ -1,10 +1,10 @@
 // content-access -- Supabase Edge Function (Deno). Verify JWT must be OFF (token checked below).
-// Needs migration 0017. Optional secret VDOCIPHER_API_SECRET turns on DRM video.
+// Needs migrations 0017 and 0019. Optional secret VDOCIPHER_API_SECRET turns on DRM video.
 // Students (not previews/admins) also pass view_gate: device limit, one device at a time, viewing log.
 // Page documents: { item_id } -> { kind:'pages', pages:n }, then { item_id, page:k } -> one scrambled page image.
 // POST { item_id } -> video: { kind, title, youtube_id } | file: { kind, title, url (60s signed URL), ext }
 // plus { watermark } text. Allowed if: item is a free preview, caller is an active admin, or caller is an
-// active student with access (public.student_has_course: free course, course_access row, or an active
+// active student with access (public.student_can_open: missed-class backup, free course, course_access row, or an active
 // non-expired course_grants row for the student's batch / type / the student). A folder (bundle) item returns
 // { kind:'bundle', entry }; then POST { item_id, path } returns that file's bytes (used by the service worker).
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
   if (!ok) {
     if (!uid || !prof) return reply(req, 401, { error: "Login required" });
     if (prof.status !== "active") return reply(req, 403, { error: "Account is not active" });
-    const { data: has, error: he } = await admin.rpc("student_has_course", { p_student: uid, p_course: item.course_id });
+    const { data: has, error: he } = await admin.rpc("student_can_open", { p_student: uid, p_item: itemId });
     if (he) return reply(req, 500, { error: "Access check failed" });
     ok = has === true;
   }
