@@ -25,8 +25,8 @@ const opsAll=()=>idb('ops','readonly',s=>s.getAll());
 const T={
   fee_payments:{keys:['student_id','fee_month','fee_year'],vals:['status','amount_bdt'],store:'fees'},
   daily_attendance:{keys:['student_id','att_date'],vals:['status'],store:'att'},
-  exam_marks:{keys:['student_id','exam_id'],vals:['marks','present'],store:'marks'},
-  exams:{keys:['id'],vals:['session_year','app_id','name','max_marks'],store:'exams'}};
+  exam_marks:{keys:['student_id','exam_id'],vals:['marks','present','mcq','cq'],store:'marks'},
+  exams:{keys:['id'],vals:['session_year','app_id','name','max_marks','exam_date','chapter','mcq_max','cq_max'],store:'exams'}};
 const S={year:0,years:[],me:null,online:navigator.onLine,students:new Map(),batches:[],fees:new Map(),att:new Map(),marks:new Map(),exams:new Map(),at:0,ops:[],conf:{}};
 const kOf=(t,k)=>T[t].keys.map(x=>k[x]).join('|');
 const pick=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]??null]));
@@ -41,22 +41,23 @@ async function pageAll(make){ // every page, stable order supplied by the caller
   return out}
 
 async function fetchYear(y){
-  const [ps,bs,fe,at,ex,mk]=await Promise.all([
+  const [ps,bs,fe,at,ex,mk,care]=await Promise.all([
     pageAll(o=>sb.from('profiles').select('id,student_code,app_id,full_name,mobile,status,class_time,photo_path,batch_members(batch_id)',o).eq('role','student').eq('session_year',y).order('id')),
     pageAll(o=>sb.from('batches').select('id,name,session_year,is_active',o).eq('session_year',y).order('id')),
     pageAll(o=>sb.from('fee_payments').select('student_id,fee_month,fee_year,status,amount_bdt,profiles!inner(session_year)',o).eq('profiles.session_year',y).order('id')),
     pageAll(o=>sb.from('daily_attendance').select('student_id,att_date,status,profiles!inner(session_year)',o).eq('profiles.session_year',y).order('student_id').order('att_date')),
-    pageAll(o=>sb.from('exams').select('id,session_year,app_id,name,max_marks',o).eq('session_year',y).order('id')),
-    pageAll(o=>sb.from('exam_marks').select('student_id,exam_id,marks,present,exams!inner(session_year)',o).eq('exams.session_year',y).order('student_id').order('exam_id'))]);
+    pageAll(o=>sb.from('exams').select('id,session_year,app_id,name,max_marks,exam_date,chapter,mcq_max,cq_max',o).eq('session_year',y).order('id')),
+    pageAll(o=>sb.from('exam_marks').select('student_id,exam_id,marks,present,mcq,cq,exams!inner(session_year)',o).eq('exams.session_year',y).order('student_id').order('exam_id')),
+    careFetch(y).catch(e=>(console.warn('care',e.message),null))]);
   const strip=(t,r)=>({...pick(r,T[t].keys),...pick(r,T[t].vals)});
-  return{year:y,at:Date.now(),
+  return{year:y,at:Date.now(),care,
     students:ps.map(p=>({id:p.id,code:p.student_code||'',app_id:p.app_id,name:p.full_name,mobile:p.mobile||'',status:p.status,time:p.class_time||'',photo:p.photo_path||'',batches:(p.batch_members||[]).map(b=>b.batch_id)})),
     batches:bs,fees:fe.map(r=>strip('fee_payments',r)),att:at.map(r=>strip('daily_attendance',r)),exams:ex.map(r=>strip('exams',r)),marks:mk.map(r=>strip('exam_marks',r))}}
-function useSnap(d){S.year=d.year;S.at=d.at;S.students=new Map(d.students.map(s=>[s.id,s]));S.batches=d.batches;
+function useSnap(d){S.care=d.care||(S.year===d.year?S.care:null);S.year=d.year;S.at=d.at;S.students=new Map(d.students.map(s=>[s.id,s]));S.batches=d.batches;
   S.fees=new Map(d.fees.map(r=>[kOf('fee_payments',r),r]));S.att=new Map(d.att.map(r=>[kOf('daily_attendance',r),r]));
   S.exams=new Map(d.exams.map(r=>[r.id,r]));S.marks=new Map(d.marks.map(r=>[kOf('exam_marks',r),r]));
   S.ops.filter(o=>o.year===S.year).forEach(applyLocal);S._ix=null}
-const toSnap=()=>({year:S.year,at:S.at,students:[...S.students.values()],batches:S.batches,fees:[...S.fees.values()],att:[...S.att.values()],exams:[...S.exams.values()],marks:[...S.marks.values()]});
+const toSnap=()=>({care:S.care,year:S.year,at:S.at,students:[...S.students.values()],batches:S.batches,fees:[...S.fees.values()],att:[...S.att.values()],exams:[...S.exams.values()],marks:[...S.marks.values()]});
 let snapT;const saveSnapSoon=()=>{clearTimeout(snapT);snapT=setTimeout(()=>kvSet('snap:'+S.year,toSnap()),400)};
 async function loadYear(y,{net=true}={}){ // cached copy first, then the network copy
   S.ops=await opsAll();const c=await kvGet('snap:'+y);
