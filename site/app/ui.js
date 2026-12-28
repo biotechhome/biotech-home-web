@@ -29,7 +29,7 @@ const TABS=[['home','হোম','h'],['students','শিক্ষার্থী
 const TABOF={fast:'att',c_gnum:'students',claims:'more',s:'students',new:'students',edit:'students',dup:'students',master:'students',scan:'att',month:'att'};
 let leave=null;
 function render(){const p=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent);const v=V[p[0]]&&(!S.me?.staff||SOK[S.me.staff].v.includes(p[0]))?p[0]:'home';
-  if(leave){leave();leave=null}const top=TABS.some(t=>t[0]===v);
+  if(v!==view){$('.toast')?.remove();if(!['s','edit'].includes(view))SQ='';view=v}if(leave){leave();leave=null}const top=TABS.some(t=>t[0]===v);
   $('#top').hidden=$('#nav').hidden=false;$('#back').hidden=top;
   const cur=top?v:(TABOF[v]||'more');$('#nav').innerHTML=TABS.filter(t=>!S.me?.staff||SOK[S.me.staff].v.includes(t[0])).map(([k,t,i])=>`<a href="#${k}"${k===cur?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join('');
   const r=S.me?.staff&&v==='home'?staffHome():V[v](...p.slice(1));$('#title').textContent=r.t;$('#v').innerHTML=r.h;document.title=r.t+' — Biotech Home';r.w&&r.w($('#v'));onSync()}
@@ -38,7 +38,7 @@ function redraw(){const y=scrollY,b=$$('.list,.tw').map(e=>[e.scrollTop,e.scroll
 window.onSync=()=>{const b=$('#sync');if(!b)return;const bad=S.ops.filter(o=>o.err||o.conflict).length,n=S.ops.length;
   b.className='sync '+(bad?'e':n||!navigator.onLine?'w':'k');b.textContent=bad?`${bn(bad)}টি দেখুন`:n?(navigator.onLine?`${bn(n)}টি যাচ্ছে…`:`${bn(n)}টি জমা`):navigator.onLine?'✓ সব জমা হয়েছে':'অফলাইন'};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&H[b.dataset.a]&&!b.disabled&&(!S.me?.staff||SOK.h.includes(b.dataset.a))){H[b.dataset.a](b.dataset,b,e)}});
-document.addEventListener('change',e=>{const k=e.target.dataset?.f;if(k){F[k]=e.target.value;render()}});
+document.addEventListener('change',e=>{const k=e.target.dataset?.f;if(k){F[k]=e.target.value;if(k==='batch'||k==='time')SQ='';render()}});
 
 const opt=(l,v,all)=>(all!=null?`<option value="">${all}</option>`:'')+l.map(o=>{const[a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`}).join('');
 const fBatch=()=>`<div><label for="fb">ব্যাচ</label><select id="fb" data-f="batch">${opt(S.batches.map(b=>[b.id,b.name]),F.batch,'সব ব্যাচ')}</select></div>`;
@@ -52,7 +52,14 @@ const sub=s=>[batchTxt(s),s.time,s.mobile&&bn(s.mobile)].filter(Boolean).join(' 
 const li=(s,right='',low='')=>`<div class="li"><span class="idn">${bn(s.app_id??'')}</span><a class="m" href="#s/${s.id}" style="color:inherit;text-decoration:none">${esc(s.name)}<small>${esc(sub(s))}</small>${low}</a>${right}</div>`;
 const tbl=(head,rows)=>`<div class="tw" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 const search=q=>{q=en(q).trim().toLowerCase();if(!q)return[];const n=/^\d{1,4}$/.test(q);
-  return[...S.students.values()].filter(s=>n?String(s.app_id)===q||s.mobile.includes(q)&&q.length>3:(s.name+' '+s.mobile+' '+s.code).toLowerCase().includes(q)).sort(byName).slice(0,60)};
+  return[...S.students.values()].filter(s=>n?String(s.app_id)===q||s.mobile.includes(q)&&q.length>3:(s.name+' '+s.mobile+' '+s.code).toLowerCase().includes(q)).sort(byName)};
+
+// Search box for list pages. Only #bd is redrawn while typing, so the phone keyboard is not disturbed.
+let SQ='',view='';
+const fQ=()=>`<div class="sq"><label for="sq">খুঁজুন</label><input id="sq" type="search" placeholder="নাম, মোবাইল বা আইডি" value="${esc(SQ)}" autocomplete="off" enterkeyhint="search"></div>`;
+const seek=l=>{if(!SQ.trim())return l;const h=new Set(search(SQ).map(s=>s.id));return l.filter(s=>h.has(s.id))};
+const found=()=>SQ.trim()?seek(actives()).sort(byName):pool(); // while searching: everyone, whatever batch or time is picked
+const withQ=(t,top,body,after)=>({t,h:`${top}<div id="bd">${body()}</div>`,w:()=>{after&&after();const q=$('#sq');q.oninput=()=>{SQ=q.value;$('#bd').innerHTML=body();after&&after()};q.onfocus=()=>q.select()}});
 
 /* ---------- home ---------- */
 V.home=()=>{const k=curMon(),[y,m]=k.split('|'),a=actives();const c={paid:0,due:0,partial:0,none:0};a.forEach(s=>{const f=feeOf(s.id,m,y);c[f?f.status:'none']++});
@@ -61,10 +68,10 @@ V.home=()=>{const k=curMon(),[y,m]=k.split('|'),a=actives();const c={paid:0,due:
   <div><label for="q">খুঁজুন</label><input id="q" type="search" placeholder="নাম, মোবাইল বা আইডি" value="${esc(F.q)}" autocomplete="off"></div></div><div id="res" style="margin-top:10px"></div>
   <div class="menu" style="margin:14px 0"><a class="hot" href="#fast">দ্রুত হাজিরা</a><a class="hot" href="#pay">পেমেন্ট নিন</a><a class="hot" href="#quick">মার্ক দিন</a><a class="hot" href="#new">নতুন শিক্ষার্থী</a></div>
   <h2>${monBn(k)}</h2><div class="g3"><a class="stat" href="#students"><b>${bn(a.length)}</b>মোট শিক্ষার্থী</a>
-  <button class="stat ok" data-a="fees" data-s="paid"><b>${bn(c.paid)}</b>পরিশোধ</button><button class="stat bad" data-a="fees" data-s="unpaid"><b>${bn(c.none+c.due)}</b>বাকি</button>
-  <button class="stat wr" data-a="fees" data-s="partial"><b>${bn(c.partial)}</b>আংশিক</button><a class="stat ok" href="#att"><b>${bn(pr)}</b>আজ উপস্থিত</a><a class="stat bad" href="#att"><b>${bn(ab)}</b>আজ অনুপস্থিত</a></div>
+  <button class="stat ok" data-a="fees" data-s="paid"><b>${bn(c.paid)}</b>Paid</button><button class="stat bad" data-a="fees" data-s="unpaid"><b>${bn(c.none+c.due)}</b>বাকি</button>
+  <button class="stat wr" data-a="fees" data-s="partial"><b>${bn(c.partial)}</b>Partial</button><a class="stat ok" href="#att"><b>${bn(pr)}</b>আজ উপস্থিত</a><a class="stat bad" href="#att"><b>${bn(ab)}</b>আজ অনুপস্থিত</a></div>
   <p class="mut" style="font-size:.88rem">${S.at?'তথ্য আনা হয়েছে '+new Date(S.at).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}):'এই সালের তথ্য এখনো আনা হয়নি'} <button class="btn n s" data-a="reload">আবার আনুন</button></p>${careHome()}${backupNote()}`,
-  w:()=>{const show=()=>{F.q=$('#q').value;const r=search(F.q);$('#res').innerHTML=F.q.trim()?`<div class="list">${r.map(s=>li(s,s.status==='blocked'?'<span class="tag">আর্কাইভ</span>':'')).join('')||'<p class="empty">কাউকে পাওয়া যায়নি</p>'}</div>`:''};
+  w:()=>{const show=()=>{F.q=$('#q').value;const r=search(F.q).slice(0,60);$('#res').innerHTML=F.q.trim()?`<div class="list">${r.map(s=>li(s,s.status==='blocked'?'<span class="tag">আর্কাইভ</span>':'')).join('')||'<p class="empty">কাউকে পাওয়া যায়নি</p>'}</div>`:''};
     $('#q').oninput=show;show();$('#yr').onchange=e=>changeYear(+e.target.value)}}};
 const backupNote=()=>{const l=S.conf.lastBackup;return S.students.size&&(!l||Date.now()-l>7*864e5)?`<p class="note">${l?'এক সপ্তাহের বেশি হলো':'এখনো'} ব্যাকআপ নেওয়া হয়নি। <a href="#export">এখন নিন</a></p>`:''};
 H.fees=d=>{F.fst=d.s;F.mon='';go('pay')};
@@ -73,16 +80,16 @@ async function refresh(){try{await loadYear(S.year);redraw();toast('নতুন
 async function changeYear(y){F.batch=F.time='';F.mon='';await setConf({year:y});$('#v').innerHTML='<p class="empty">আনা হচ্ছে…</p>';try{await loadYear(y)}catch(e){toast('নতুন তথ্য আনা যায়নি')}render()}
 
 /* ---------- students ---------- */
-V.students=()=>{const arch=F.arch==='1',l=arch?[...S.students.values()].filter(s=>s.status==='blocked').sort(byName):pool();
-  return{t:'শিক্ষার্থী',h:`<div class="row" style="margin-bottom:10px"><a class="btn" href="#new">+ নতুন শিক্ষার্থী</a><a class="btn n s" href="#master">পূর্ণ টেবিল</a><a class="btn n s" href="#dup">ডুপ্লিকেট</a></div>
-  <div class="fl">${fBatch()}${fTime()}<div><label for="fa">দেখান</label><select id="fa" data-f="arch">${opt([['','চালু'],['1','আর্কাইভ']],F.arch||'')}</select></div></div>
-  <p class="mut">${bn(l.length)} জন</p><div class="list">${l.map(s=>li(s)).join('')||'<p class="empty">এই বাছাইয়ে কেউ নেই</p>'}</div>`}};
+V.students=()=>withQ('শিক্ষার্থী',`<div class="row" style="margin-bottom:10px"><a class="btn" href="#new">+ নতুন শিক্ষার্থী</a><a class="btn n s" href="#master">পূর্ণ টেবিল</a><a class="btn n s" href="#dup">ডুপ্লিকেট</a></div>
+  <div class="fl">${fQ()}${fBatch()}${fTime()}<div><label for="fa">দেখান</label><select id="fa" data-f="arch">${opt([['','চালু'],['1','আর্কাইভ']],F.arch||'')}</select></div></div>`,
+  ()=>{const l=F.arch==='1'?seek([...S.students.values()].filter(s=>s.status==='blocked').sort(byName)):found();return`<p class="mut">${bn(l.length)} জন</p><div class="list">${l.map(s=>li(s)).join('')||NOB()}</div>`});
+const NOB=()=>`<p class="empty">${SQ.trim()?'কাউকে পাওয়া যায়নি':'এই বাছাইয়ে কেউ নেই'}</p>`;
 const waUrl=(m,t)=>`https://wa.me/88${m}?text=${encodeURIComponent(t)}`;
 let ptab='pay';
 V.s=id=>{const s=S.students.get(id);if(!s)return{t:'পাওয়া যায়নি',h:'<p class="empty">এই শিক্ষার্থী এই সালে নেই</p>'};
   const at=attOf(id),pr=at.filter(a=>a.status==='present').length,ro=s.status==='blocked';let b='';
   if(ptab==='pay'){const ks=[...new Set([...monKeys().slice(0,12),...feesOf(id).map(f=>f.fee_year+'|'+f.fee_month)])];const v=k=>{const[y,m]=k.split('|');return y*12+MONTHS.indexOf(m)};ks.sort((a,c)=>v(c)-v(a));
-    b=`<div class="list">${ks.map(k=>{const[y,m]=k.split('|'),f=feeOf(id,m,y);return`<div class="li"><span class="m">${monBn(k)}</span>${feeTag(f)}<button class="btn n s" data-a="fee" data-s="${id}" data-k="${k}">বদলান</button></div>`}).join('')}</div>`}
+    b=`<div class="list">${ks.map(k=>{const[y,m]=k.split('|'),f=feeOf(id,m,y);return`<div class="li"><span class="m">${monBn(k)}${f?.status==='due'?'<small>বকেয়া লেখা আছে</small>':''}</span>${segFee(id,k)}</div>`}).join('')}</div>`}
   if(ptab==='att')b=`<p>উপস্থিত ${bn(pr)} দিন, অনুপস্থিত ${bn(at.length-pr)} দিন</p><div class="list">${at.map(a=>`<div class="li"><span class="m">${dmy(a.att_date)}</span>${segAtt(a.student_id,a.att_date)}</div>`).join('')||'<p class="empty">উপস্থিতির রেকর্ড নেই</p>'}</div>`;
   if(ptab==='mark')b=`<div class="list">${examList().map(x=>{const m=S.marks.get(id+'|'+x.id);return`<div class="li"><span class="m">${esc(x.name)}</span>${m?(m.present?`<span>${bn(m.marks??0)} / ${bn(x.max_marks)}${m.mcq!=null||m.cq!=null?`<small class="mut" style="display:block">MCQ ${bn(m.mcq??'-')} · CQ ${bn(m.cq??'-')}</small>`:''}</span>`:tag('absent')):'<span class="mut">নেই</span>'}<button class="btn n s" data-a="mark" data-s="${id}" data-x="${x.id}">বদলান</button></div>`}).join('')||'<p class="empty">কোনো পরীক্ষা নেই</p>'}</div>`;
   if(ptab==='file')b=fileTab(s);
@@ -93,8 +100,8 @@ V.s=id=>{const s=S.students.get(id);if(!s)return{t:'পাওয়া যায
   w:()=>{if(s.photo&&navigator.onLine)sb.storage.from('student-photos').createSignedUrl(s.photo,3600).then(({data})=>{const p=$('#ph');if(data&&p&&location.hash==='#s/'+id){const i=new Image();i.className='ph';i.alt='';i.onload=()=>p.replaceWith(i);i.src=data.signedUrl}})}}};
 H.ptab=d=>{ptab=d.k;redraw()};
 H.fee=async d=>{const s=S.students.get(d.s),[y,m]=d.k.split('|'),f=feeOf(d.s,m,y);
-  const r=await dlg(`<h2>${esc(s.name)}<br><span class="mut">${monBn(d.k)}</span></h2><div class="row"><button class="btn" data-r="paid">পরিশোধ</button><button class="btn n" data-r="due">বকেয়া</button></div>
-  <label for="am">আংশিক হলে কত টাকা দিয়েছে</label><div class="row" style="flex-wrap:nowrap"><input id="am" inputmode="numeric" value="${f&&f.status==='partial'&&f.amount_bdt!=null?f.amount_bdt:''}"><button class="btn n" id="pt" style="white-space:nowrap">আংশিক</button></div>
+  const r=await dlg(`<h2>${esc(s.name)}<br><span class="mut">${monBn(d.k)}</span></h2><div class="row"><button class="btn" data-r="paid">Paid</button><button class="btn n" data-r="due">বকেয়া</button></div>
+  <label for="am">Partial হলে মোট কত টাকা দিয়েছে</label><div class="row" style="flex-wrap:nowrap"><input id="am" inputmode="numeric" value="${f&&f.status==='partial'&&f.amount_bdt!=null?f.amount_bdt:''}"><button class="btn n" id="pt" style="white-space:nowrap">Partial</button></div>
   <div class="row" style="margin-top:14px">${f?'<button class="btn g s" data-r="del">এন্ট্রি মুছুন</button>':''}<button class="btn n s" data-r="">বাতিল</button></div>`,
   (x,done)=>$('#pt',x).onclick=()=>{const v=en($('#am',x).value).trim();if(!/^\d{1,6}$/.test(v)||!+v){toast('টাকার পরিমাণ লিখুন');$('#am',x).focus();return}done('p'+v)});
   if(!r)return;await setFee(d.s,d.k,r);redraw()};
@@ -164,43 +171,57 @@ V.dup=()=>{const g=new Map(),nn=s=>s.name.toLowerCase().replace(/[\s.]+/g,' ').t
   const seen=new Set(),out=[];for(const[k,l]of g){if(l.length<2)continue;const id=l.map(s=>s.id).sort().join();if(seen.has(id))continue;seen.add(id);const n=new Set(l.map(nn)).size===1,m=new Set(l.map(s=>s.mobile)).size===1;out.push([n&&m?0:n?1:2,l])}
   out.sort((a,b)=>a[0]-b[0]);const T=['নাম ও মোবাইল দুটোই এক','একই নাম, মোবাইল আলাদা','একই মোবাইল, নাম আলাদা (ভাইবোন হতে পারে)'];
   return{t:'ডুপ্লিকেট',h:`<p class="mut">একই ব্যাচ ও সময়ে সম্ভাব্য ডুপ্লিকেট: ${bn(out.length)}টি</p>`+(out.map(([t,l])=>`<h2>${T[t]}</h2><div class="list">${l.map(s=>li(s)).join('')}</div>`).join('')||'<p class="empty">কোনো ডুপ্লিকেট নেই</p>')}};
-let ms={k:'app_id',d:1,q:''};
-V.master=()=>{const ks=[...new Set([...S.fees.values()].map(f=>f.fee_year+'|'+f.fee_month))],v=k=>{const[y,m]=k.split('|');return y*12+MONTHS.indexOf(m)};ks.sort((a,b)=>v(a)-v(b));
+let ms={k:'app_id',d:1};
+const masterBody=()=>{const ks=[...new Set([...S.fees.values()].map(f=>f.fee_year+'|'+f.fee_month))],v=k=>{const[y,m]=k.split('|');return y*12+MONTHS.indexOf(m)};ks.sort((a,b)=>v(a)-v(b));
   const C=[['app_id','আইডি'],['name','নাম'],['mobile','মোবাইল'],['batch','ব্যাচ'],['time','সময়'],...ks.map(k=>[k,monBn(k)]),['att','উপস্থিতি %'],['avg','গড় নম্বর %']];
-  let R=pool().map(s=>{const a=attOf(s.id),m=marksOf(s.id).filter(x=>x.present),mx=m.reduce((t,x)=>t+S.exams.get(x.exam_id).max_marks,0),r={id:s.id,app_id:s.app_id,name:s.name,mobile:s.mobile,batch:batchTxt(s),time:s.time,att:a.length?Math.round(a.filter(x=>x.status==='present').length*100/a.length):null,avg:mx?Math.round(m.reduce((t,x)=>t+(x.marks||0),0)*100/mx):null};
+  let R=found().map(s=>{const a=attOf(s.id),m=marksOf(s.id).filter(x=>x.present),mx=m.reduce((t,x)=>t+S.exams.get(x.exam_id).max_marks,0),r={id:s.id,app_id:s.app_id,name:s.name,mobile:s.mobile,batch:batchTxt(s),time:s.time,att:a.length?Math.round(a.filter(x=>x.status==='present').length*100/a.length):null,avg:mx?Math.round(m.reduce((t,x)=>t+(x.marks||0),0)*100/mx):null};
     ks.forEach(k=>{const[y,mn]=k.split('|'),f=feeOf(s.id,mn,y);r[k]=f?ST[f.status]+(f.status==='partial'&&f.amount_bdt!=null?' '+f.amount_bdt:''):''});return r});
-  const q=en(ms.q).toLowerCase();if(q)R=R.filter(r=>(r.name+' '+r.mobile+' '+r.app_id).toLowerCase().includes(q));
-  R.sort((a,b)=>{const x=a[ms.k],y=b[ms.k];if(x==null||x==='')return y==null||y===''?0:1;if(y==null||y==='')return-1;return(typeof x==='number'?x-y:coll.compare(x,y))*ms.d});V.master.data=[C,R];
-  return{t:'পূর্ণ টেবিল',h:`<div class="fl">${fBatch()}${fTime()}<div><label for="mq">খুঁজুন</label><input id="mq" type="search" value="${esc(ms.q)}"></div></div><div class="row" style="margin-bottom:8px"><span class="mut" style="flex:1">${bn(R.length)} জন। কলামের নামে চাপ দিলে সাজবে।</span><button class="btn n s" data-a="mcsv">CSV নামান</button></div>
-  ${tbl(C.map(([k,t])=>`<th data-a="msort" data-k="${esc(k)}"${k==='name'?' class="st"':''}>${t}${ms.k===k?(ms.d>0?' ▲':' ▼'):''}</th>`).join(''),R.map(r=>`<tr>${C.map(([k])=>k==='name'?`<td class="st"><a href="#s/${r.id}">${esc(r.name)}</a></td>`:`<td>${esc(r[k]??'')}</td>`).join('')}</tr>`).join(''))}<p class="mut">সব সাল একসাথে দেখতে <a href="../students.html">ওয়েবসাইটের তালিকা</a> খুলুন।</p>`,
-  w:()=>$('#mq').onchange=e=>{ms.q=e.target.value;redraw()}}};
+  
+  R.sort((a,b)=>{const x=a[ms.k],y=b[ms.k];if(x==null||x==='')return y==null||y===''?0:1;if(y==null||y==='')return-1;return(typeof x==='number'?x-y:coll.compare(x,y))*ms.d});masterBody.data=[C,R];
+  return`<div class="row" style="margin-bottom:8px"><span class="mut" style="flex:1">${bn(R.length)} জন। কলামের নামে চাপ দিলে সাজবে।</span><button class="btn n s" data-a="mcsv">CSV নামান</button></div>
+  ${tbl(C.map(([k,t])=>`<th data-a="msort" data-k="${esc(k)}"${k==='name'?' class="st"':''}>${t}${ms.k===k?(ms.d>0?' ▲':' ▼'):''}</th>`).join(''),R.map(r=>`<tr>${C.map(([k])=>k==='name'?`<td class="st"><a href="#s/${r.id}">${esc(r.name)}</a></td>`:`<td>${esc(r[k]??'')}</td>`).join('')}</tr>`).join(''))}<p class="mut">সব সাল একসাথে দেখতে <a href="../students.html">ওয়েবসাইটের তালিকা</a> খুলুন।</p>`};
+V.master=()=>withQ('পূর্ণ টেবিল',`${fQ()}<div class="fl">${fBatch()}${fTime()}</div>`,masterBody);
 H.msort=d=>{ms={...ms,k:d.k,d:ms.k===d.k?-ms.d:1};redraw()};
 const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
 function download(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
-H.mcsv=()=>{const[C,R]=V.master.data;download(`biotech_home_${S.year}.csv`,csv([C.map(c=>c[1]),...R.map(r=>C.map(c=>r[c[0]]))]))};
+H.mcsv=()=>{const[C,R]=masterBody.data;download(`biotech_home_${S.year}.csv`,csv([C.map(c=>c[1]),...R.map(r=>C.map(c=>r[c[0]]))]))};
 
 /* ---------- attendance ---------- */
 const segAtt=(sid,date)=>{const a=S.att.get(sid+'|'+date);return`<span class="seg" role="group" aria-label="উপস্থিতি"><button class="p${a?.status==='present'?' on':''}" data-a="at" data-s="${sid}" data-d="${date}" data-v="present" aria-label="উপস্থিত" aria-pressed="${a?.status==='present'}">P</button><button class="a${a?.status==='absent'?' on':''}" data-a="at" data-s="${sid}" data-d="${date}" data-v="absent" aria-label="অনুপস্থিত" aria-pressed="${a?.status==='absent'}">A</button></span>`};
 const attOp=(sid,date,st)=>({t:'daily_attendance',op:st?'up':'del',k:{student_id:sid,att_date:date},v:st?{status:st}:null,label:S.students.get(sid).name+' — '+dmy(date)});
 H.at=async(d,b)=>{const cur=S.att.get(d.s+'|'+d.d)?.status;if(!await save([attOp(d.s,d.d,cur===d.v?null:d.v)]))return;const n=S.att.get(d.s+'|'+d.d)?.status;$$('button',b.parentNode).forEach(x=>{const on=x.dataset.v===n;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});attCount()};
 function attCount(){const c=$('#ac');if(!c)return;let p=0,a=0;const l=pool();l.forEach(s=>{const r=S.att.get(s.id+'|'+F.date);if(r)r.status==='present'?p++:a++});c.textContent=`${bn(l.length)} জন · উপস্থিত ${bn(p)} · অনুপস্থিত ${bn(a)} · বাকি ${bn(l.length-p-a)}`}
-V.att=()=>{const l=pool();return{t:'উপস্থিতি',h:`<div class="fl"><div><label for="fd">তারিখ</label><input id="fd" type="date" data-f="date" value="${F.date}" max="${ymd(new Date())}"></div>${fBatch()}${fTime()}</div>
-  <a class="btn f" href="#fast" style="margin-bottom:10px">দ্রুত হাজিরা (শুধু অনুপস্থিতদের চাপুন)</a><div class="row" style="margin-bottom:10px"><button class="btn n s" data-a="scan">QR স্ক্যান</button><a class="btn n s" href="#month">মাসের খাতা</a><button class="btn n s" data-a="never">কখনো অনুপস্থিত নয়</button></div>
-  <p class="mut" id="ac"></p><div class="list">${l.map(s=>li(s,segAtt(s.id,F.date))).join('')||'<p class="empty">এই বাছাইয়ে কেউ নেই</p>'}</div>
-  ${l.length?`<div class="bar"><button class="btn f" data-a="rest" data-v="present">বাকি সবাই উপস্থিত</button><button class="btn n f" data-a="rest" data-v="absent">বাকি সবাই অনুপস্থিত</button></div>`:''}`,w:attCount}};
+V.att=()=>withQ('উপস্থিতি',`<div class="fl">${fQ()}<div><label for="fd">তারিখ</label><input id="fd" type="date" data-f="date" value="${F.date}" max="${ymd(new Date())}"></div>${fBatch()}${fTime()}</div>
+  <a class="btn f" href="#fast" style="margin-bottom:10px">দ্রুত হাজিরা (শুধু অনুপস্থিতদের চাপুন)</a><div class="row" style="margin-bottom:10px"><button class="btn n s" data-a="scan">QR স্ক্যান</button><a class="btn n s" href="#month">মাসের খাতা</a><button class="btn n s" data-a="never">কখনো অনুপস্থিত নয়</button></div>`,
+  ()=>{const l=found(),q=SQ.trim();return`${q?`<p class="mut">${bn(l.length)} জন পাওয়া গেছে</p>`:'<p class="mut" id="ac"></p>'}<div class="list">${l.map(s=>li(s,segAtt(s.id,F.date))).join('')||NOB()}</div>
+  ${l.length&&!q?`<div class="bar"><button class="btn f" data-a="rest" data-v="present">বাকি সবাই উপস্থিত</button><button class="btn n f" data-a="rest" data-v="absent">বাকি সবাই অনুপস্থিত</button></div>`:''}`},attCount);
 H.rest=async d=>{if(!F.date)return toast('তারিখ বেছে নিন');const l=pool().filter(s=>!S.att.has(s.id+'|'+F.date));if(!l.length)return toast('সবার উপস্থিতি দেওয়া আছে');
   if(!F.batch&&!F.time&&!await ask(`কোনো ব্যাচ বা সময় বাছা নেই। সব ব্যাচের ${bn(l.length)} জনকে ${ST[d.v]} করবেন?`))return;if(await save(l.map(s=>attOp(s.id,F.date,d.v)))){redraw();toast(`${bn(l.length)} জন ${ST[d.v]}`)}};
 H.never=()=>{const l=pool().filter(s=>{const a=attOf(s.id);return a.length&&a.every(x=>x.status==='present')});dlg(`<h2>কখনো অনুপস্থিত হয়নি</h2><div class="list" style="max-height:50vh">${l.map(s=>`<div class="li"><span class="idn">${bn(s.app_id)}</span><span class="m">${esc(s.name)}<small>${bn(attOf(s.id).length)} দিন</small></span></div>`).join('')||'<p class="empty">এমন কেউ নেই</p>'}</div><button class="btn n" data-r="" style="margin-top:12px">বন্ধ করুন</button>`)};
-V.month=()=>{F.am=F.am||F.date.slice(0,7);const l=pool(),ds=[...new Set([...S.att.values()].filter(a=>a.att_date.startsWith(F.am)).map(a=>a.att_date))].sort();
-  return{t:'মাসের খাতা',h:`<div class="fl"><div><label for="am">মাস</label><input id="am" type="month" data-f="am" value="${F.am}"></div>${fBatch()}${fTime()}</div>${ds.length?tbl(`<th class="st">নাম</th>${ds.map(d=>`<th class="c">${bn(+d.slice(8))}</th>`).join('')}<th class="num">উপস্থিত</th>`,
-  l.map(s=>{let p=0;const c=ds.map(d=>{const a=S.att.get(s.id+'|'+d);if(a?.status==='present')p++;return`<td class="c">${a?`<span class="tag ${a.status}">${a.status==='present'?'P':'A'}</span>`:''}</td>`}).join('');return`<tr><td class="st"><a href="#s/${s.id}">${esc(s.name)}</a></td>${c}<td class="num">${bn(p)}</td></tr>`}).join(''))+`<p class="mut">কোনো দিনের উপস্থিতি বদলাতে উপস্থিতি পাতায় সেই তারিখ বেছে নিন।</p>`:'<p class="empty">এই মাসে উপস্থিতি নেওয়া হয়নি</p>'}`}};
+V.month=()=>{F.am=F.am||F.date.slice(0,7);const ds=[...new Set([...S.att.values()].filter(a=>a.att_date.startsWith(F.am)).map(a=>a.att_date))].sort();
+  return withQ('মাসের খাতা',`<div class="fl">${fQ()}<div><label for="am">মাস</label><input id="am" type="month" data-f="am" value="${F.am}"></div>${fBatch()}${fTime()}</div>`,()=>{const l=found();return ds.length?l.length?tbl(`<th class="st">নাম</th>${ds.map(d=>`<th class="c">${bn(+d.slice(8))}</th>`).join('')}<th class="num">উপস্থিত</th>`,
+  l.map(s=>{let p=0;const c=ds.map(d=>{const a=S.att.get(s.id+'|'+d);if(a?.status==='present')p++;return`<td class="c">${a?`<span class="tag ${a.status}">${a.status==='present'?'P':'A'}</span>`:''}</td>`}).join('');return`<tr><td class="st"><a href="#s/${s.id}">${esc(s.name)}</a></td>${c}<td class="num">${bn(p)}</td></tr>`}).join(''))+`<p class="mut">কোনো দিনের উপস্থিতি বদলাতে উপস্থিতি পাতায় সেই তারিখ বেছে নিন।</p>`:NOB():'<p class="empty">এই মাসে উপস্থিতি নেওয়া হয়নি</p>'})};
 
 /* ---------- payments ---------- */
-V.pay=()=>{const k=F.mon||curMon(),[y,m]=k.split('|'),l=pool(),g={unpaid:[],partial:[],paid:[]};l.forEach(s=>{const f=feeOf(s.id,m,y);g[f?.status==='paid'?'paid':f?.status==='partial'?'partial':'unpaid'].push(s)});
-  const cur=F.fst==='all'?l:g[F.fst]||g.unpaid;V.pay.cur=cur;
-  return{t:'পেমেন্ট',h:`<div class="fl">${fMon()}${fBatch()}${fTime()}</div><div class="tabs">${[['unpaid','বাকি',g.unpaid],['partial','আংশিক',g.partial],['paid','পরিশোধ',g.paid],['all','সবাই',l]].map(([a,t,x])=>`<button data-a="fst" data-k="${a}"${a===F.fst?' class="on"':''}>${t} ${bn(x.length)}</button>`).join('')}</div>
-  ${cur.length&&F.fst!=='paid'?`<div class="row" style="margin-bottom:10px"><button class="btn n s" data-a="remind">এই ${bn(cur.length)} জনকে মেসেজ</button></div>`:''}
-  <div class="list">${cur.map(s=>{const f=feeOf(s.id,m,y);return li(s,`${f?feeTag(f):''}${f?.status!=='paid'?`<button class="btn s" data-a="paid" data-s="${s.id}" data-k="${k}">পরিশোধ</button>`:''}<button class="btn n s" data-a="fee" data-s="${s.id}" data-k="${k}" aria-label="পেমেন্ট বদলান">⋯</button>`)}).join('')||'<p class="empty">এই তালিকায় কেউ নেই</p>'}</div>`}};
+const rateOf=s=>Cn().money?.rates?.[s?.batches[0]]||0;
+// One tap = Paid, one tap + amount = Partial. Tapping the active button opens the change/delete box.
+const segFee=(sid,k)=>{const[y,m]=k.split('|'),f=feeOf(sid,m,y),st=f?.status,n=S.students.get(sid).name,b=(c,a,on,t)=>`<button class="${c}${on?' on':''}" data-a="${a}" data-s="${sid}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(n)}, ${monBn(k)}: ${t}">${t}</button>`;
+  return`<span class="seg fee">${b('p','paid',st==='paid','Paid')}${b('w','part',st==='partial','Partial'+(st==='partial'&&f.amount_bdt!=null?' ৳'+bn(f.amount_bdt):''))}</span>`};
+const mNo=k=>{const[y,m]=k.split('|');return y*12+MONTHS.indexOf(m)};
+const owed=(s,k)=>{const fs=feesOf(s.id);if(!fs.length)return 0;let n=0;for(let i=mOrd(fs[0]);i<mNo(k);i++)if(feeOf(s.id,MONTHS[i%12],Math.floor(i/12))?.status!=='paid')n++;return n};
+V.pay=()=>{const k=F.mon||curMon(),[y,m]=k.split('|');
+  return withQ('পেমেন্ট',`<div class="fl">${fQ()}${fMon()}${fBatch()}${fTime()}</div>`,()=>{const q=SQ.trim(),l=found(),g={unpaid:[],partial:[],paid:[]};l.forEach(s=>{const f=feeOf(s.id,m,y);g[f?.status==='paid'?'paid':f?.status==='partial'?'partial':'unpaid'].push(s)});
+  const cur=q||F.fst==='all'?l:g[F.fst]||g.unpaid;V.pay.cur=cur;
+  return`${q?`<p class="mut">${bn(l.length)} জন পাওয়া গেছে, ${monBn(k)}</p>`:`<div class="tabs">${[['unpaid','বাকি',g.unpaid],['partial','Partial',g.partial],['paid','Paid',g.paid],['all','সবাই',l]].map(([a,t,x])=>`<button data-a="fst" data-k="${a}"${a===F.fst?' class="on"':''}>${t} ${bn(x.length)}</button>`).join('')}</div>
+  ${cur.length&&F.fst!=='paid'?`<div class="row" style="margin-bottom:10px"><button class="btn n s" data-a="remind">এই ${bn(cur.length)} জনকে মেসেজ</button></div>`:''}`}
+  <div class="list">${cur.map(s=>{const f=feeOf(s.id,m,y),r=rateOf(s),n=owed(s,k),x=[f?.status==='due'&&'বকেয়া লেখা আছে',f?.status==='partial'&&r>f.amount_bdt&&`আর বাকি ৳${bn(r-f.amount_bdt)}`,n&&`আগের ${bn(n)} মাস বাকি`].filter(Boolean).join(' · ');return li(s,segFee(s.id,k),x?`<small class="owe">${x}</small>`:'')}).join('')||(q?NOB():'<p class="empty">এই তালিকায় কেউ নেই</p>')}</div>`})};
 H.fst=d=>{F.fst=d.k;render()};
-H.paid=async d=>{if(await setFee(d.s,d.k,'paid')){redraw();toast(S.students.get(d.s).name+': '+monBn(d.k)+' পরিশোধ')}};
+const setFeeU=async(d,r,t)=>{const[y,m]=d.k.split('|'),f=feeOf(d.s,m,y),old=!f?'del':f.status==='partial'?'p'+(f.amount_bdt??0):f.status;if(!await setFee(d.s,d.k,r))return;redraw();
+  toast(`${S.students.get(d.s).name}: ${monBn(d.k)} ${t}`,5000);if(S.me?.staff&&old==='del')return;const b=document.createElement('button');b.textContent='ফেরত নিন';b.onclick=async()=>{$('.toast')?.remove();if(await setFee(d.s,d.k,old)){redraw();toast('আগের অবস্থায় ফেরানো হয়েছে')}};$('.toast').append(b)};
+H.paid=async d=>{const[y,m]=d.k.split('|');if(feeOf(d.s,m,y)?.status==='paid')return H.fee(d);await setFeeU(d,'paid','Paid')};
+H.part=(d,b)=>{const L=b.closest('.li'),had=$('.pf',L);$$('.pf').forEach(e=>e.remove());if(had)return;const[y,m]=d.k.split('|'),f=feeOf(d.s,m,y),r=rateOf(S.students.get(d.s)),e=document.createElement('form');e.className='pf';
+  e.innerHTML=`<label for="pa">মোট কত টাকা দিয়েছে${r?` (বেতন ৳${bn(r)})`:''}</label><input id="pa" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${f?.status==='partial'?f.amount_bdt??'':''}"><button class="btn">জমা</button>`;
+  L.append(e);const i=$('#pa',e);i.focus();i.select();e.scrollIntoView({block:'nearest'});
+  e.onsubmit=async ev=>{ev.preventDefault();const v=en(i.value).trim();if(!/^\d{1,6}$/.test(v)||!+v){toast('টাকার অংক লিখুন');return i.focus()}
+    if(r&&+v>=r&&await ask(`৳${bn(+v)} পুরো বেতনের সমান বা বেশি। Paid হিসেবে জমা করবেন?`,'Paid করুন','না, Partial থাক'))return setFeeU(d,'paid','Paid');await setFeeU(d,'p'+ +v,'Partial ৳'+bn(+v))}};
 H.remind=()=>{const k=F.mon||curMon();S.msg={ids:V.pay.cur.map(s=>s.id),text:`আসসালামু আলাইকুম {নাম}, তোমার ${monBn(k)} মাসের বেতন বাকি আছে। অনুগ্রহ করে দ্রুত পরিশোধ করো। — Biotech Home`,sent:{}};go('msg')};
