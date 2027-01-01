@@ -91,6 +91,7 @@ async function init(){
  const [{data:mine},{data:pg}]=LOGGED?await Promise.all([sb.rpc('has_my_course',{p_course:CID}),sb.from('content_progress').select('item_id,pct')]):[{data:!c.is_paid},{data:[]}];(pg||[]).forEach(x=>DONE.set(x.item_id,x.pct));
  const me=LOGGED?await getProfile():null;
  const ONE=new URLSearchParams(location.search).get('one')==='1';
+ if(c.is_paid&&!ONE&&!(me&&me.role==='admin')){const {data:sl}=await sb.from('course_slots').select('id').eq('course_id',CID).limit(1);if(sl&&sl.length){location.replace('slots.html?id='+CID);return}}
  if(c.is_paid&&!mine&&!ONE&&!(me&&me.role==='admin')){const {data:st}=await sb.from('app_settings').select('value').eq('key','enroll').maybeSingle();const e=$('#en');e.hidden=false;e.append(el('b','','কোর্স ফি '+bnN(c.price_bdt||0)+' টাকা'),el('p','hint',st&&st.value.on?'ভর্তি হলে এই কোর্সের সব ক্লাস ও নোট এখানে খুলে যাবে।':'এই কোর্সে ভর্তি হতে শিক্ষকের সাথে যোগাযোগ করুন: 01710056730'));if(st&&st.value.on){const a=el('a','btn','ভর্তি হোন');a.href='enroll.html?id='+CID;e.append(a)}}
  const {data}=await sb.from('course_items').select('id,title,kind,is_preview,sort_order').eq('course_id',CID).order('sort_order').order('created_at');
  ITEMS=(data||[]).filter(x=>!ONE||mine||x.id===new URLSearchParams(location.search).get('item'));const li=$('#li');li.replaceChildren();

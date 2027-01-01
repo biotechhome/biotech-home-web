@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>স্লট — Biotech Home</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/online.css"><script>try{var t=localStorage.getItem("bh-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo-clear.png" alt="Biotech Home"></a>
+<nav class="nav"><a class="hide-m" href="index.html#courses">কোর্স</a><a class="hide-m" href="index.html#library">লাইব্রেরি</a><a class="hide-m" href="index.html#merit">মেধাতালিকা</a><a class="hide-m" href="letters.html">খোলা চিঠি</a><button class="theme" id="theme" aria-label="থিম পরিবর্তন">🌙</button><span id="navauth"><a class="btn sm" href="login.html">লগইন</a></span></nav></div></header>
+<style>
+.sl{list-style:none;padding:0;margin:0 0 18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.sl li+li{border-top:1px solid var(--line)}.sl li:nth-child(even){background:var(--zebra)}
+.sl label,.sl .r{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;margin:0;padding:14px 16px;font-weight:400;font-size:17px;cursor:pointer}.sl .r{cursor:default}.sl input{width:24px;height:24px;margin:0;padding:0;accent-color:var(--red)}.sl b,.sl small{display:block}.sl b{font-weight:400;font-size:19px}.sl small{color:var(--mut);font-size:15px}.sl .p{white-space:nowrap;text-align:right}.sl li:has(:checked){background:var(--gold-l);box-shadow:inset 0 0 0 2px var(--gold)}
+.pay{position:sticky;bottom:0;z-index:5;display:flex;gap:14px;align-items:center;justify-content:space-between;background:#1c1917;color:#fff;border-radius:14px 14px 0 0;padding:12px 18px}.pay b{font-weight:400;font-size:24px}.pay small{display:block;opacity:.85}
+@media(max-width:600px){.sl label,.sl .r{grid-template-columns:26px 1fr;padding:13px}.sl .p{grid-column:2;text-align:left}}
+</style>
+<main class="wrap" style="padding:20px 20px 40px;max-width:820px"><div class="pagehead"><h1 id="ct">স্লট</h1><p class="sub" id="cd"></p></div>
+<div id="m" class="msg" role="status"></div><div id="wt" style="margin-top:14px"></div>
+<section id="s1"><p id="hp" hidden>যে স্লটগুলো কিনতে চান, সেগুলোতে টিক দিন। যে স্লট কিনবেন, শুধু সেটির পড়া খুলবে।</p><ul class="sl" id="sl"><li><div class="r"><span></span><span>লোড হচ্ছে…</span></div></li></ul><p id="full" hidden></p>
+<div class="pay" id="bar" hidden><span><b id="tot"></b><small id="cnt"></small></span><button class="btn" type="button" id="nx">পেমেন্ট করুন</button></div></section>
+<form id="f" class="card" hidden novalidate><h2 style="margin-top:0">আপনার বাছাই</h2><div class="tw"><table><tbody id="pk"></tbody></table></div><p><button type="button" class="btn sm ghost" id="ed">বাছাই বদলান</button></p>
+<h2>১. bKash-এ টাকা পাঠান</h2><ol class="steps"><li>এই নম্বরে <b>Send Money</b> করুন: <br><b class="num" id="bk"></b> <button type="button" class="btn sm ghost" id="cp">নম্বর কপি করুন</button></li><li>পরিমাণ: <b id="am"></b></li><li>টাকা পাঠানোর পর bKash থেকে আসা মেসেজে <b>TrxID</b> পাবেন।</li></ol><p class="hint" id="nt" style="white-space:pre-line"></p>
+<h2>২. তথ্য দিন</h2><label for="sn">যে নম্বর থেকে টাকা পাঠিয়েছেন</label><input id="sn" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel"><label for="tx">TrxID</label><input id="tx" maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="যেমন: CLR7XXXXXX">
+<h2>৩. শর্ত</h2><div class="terms" id="tm" tabindex="0"></div><label class="chk"><input type="checkbox" id="ok"><span>শর্তগুলো পড়েছি এবং মেনে নিচ্ছি</span></label><button class="btn full" id="go">আবেদন পাঠান</button></form>
+<p style="margin-top:18px"><a href="index.html#courses">← সব কোর্স</a></p></main>
+<footer class="foot"><div class="wrap">© Biotech Home, রাধাবল্লভ, রংপুর · মো. মোকছেদুর রহমান (রিপন) · <a href="https://www.youtube.com/@reponsathi">YouTube</a></div></footer><script src="js/vendor/supabase.js"></script><script src="js/app.js"></script><script src="js/secure.js"></script><script>
+const CID=new URLSearchParams(location.search).get('id')||'',KEEP='bh-pick-'+CID;
+const ER={off:'অনলাইনে কেনা এখন বন্ধ আছে। শিক্ষকের সাথে যোগাযোগ করুন: 01710056730',terms:'শর্ত মেনে নিলে তবেই আবেদন পাঠানো যাবে।',no_slot:'বাছাই করা কোনো স্লট এখন কেনা যাচ্ছে না। পাতাটি রিফ্রেশ করে আবার বেছে নিন।',sender:'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।',trx:'TrxID ঠিকভাবে লিখুন। এতে শুধু ইংরেজি অক্ষর ও সংখ্যা থাকে।',trx_used:'এই TrxID আগেই ব্যবহার হয়েছে। মেসেজ দেখে আবার মিলিয়ে নিন।',too_many:'আপনার ৩টি আবেদন অপেক্ষায় আছে। শিক্ষক দেখার পর আবার আবেদন করুন।',waiting:'বাছাই করা একটি স্লটের আবেদন আগেই জমা আছে।',owned:'বাছাই করা একটি স্লট আপনার আগেই কেনা আছে।',not_allowed:'এই আইডি দিয়ে কেনা যাবে না।'};
+const enD=s=>s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),tk=n=>bnN(n)+' টাকা';
+let L=[],PICK=new Set(),ME=null,SET={},OWN=new Map(),WAIT=new Set();
+try{PICK=new Set(JSON.parse(sessionStorage.getItem(KEEP)||'[]'))}catch(_){}
+const sel=()=>L.filter(s=>PICK.has(s.id)),sum=()=>sel().reduce((a,s)=>a+s.price_bdt,0),err=t=>{say($('#m'),t);$('#m').scrollIntoView({block:'center'})};
+function foot(){const n=sel().length;$('#bar').hidden=!n;$('#tot').textContent=tk(sum());$('#cnt').textContent=bnN(n)+'টি স্লট';try{sessionStorage.setItem(KEEP,JSON.stringify([...PICK]))}catch(_){}}
+function draw(){const u=$('#sl');u.replaceChildren();L.forEach(s=>{const li=el('li'),own=OWN.has(s.id),w=WAIT.has(s.id),can=s.price_bdt&&!own&&!w;if(!can)PICK.delete(s.id);
+  const r=el(can?'label':'div',can?'':'r'),t=el('span');t.append(el('b','',s.title),el('small','',s.summary||''));const p=el('span','p');
+  if(can){const c=el('input');c.type='checkbox';c.checked=PICK.has(s.id);c.onchange=()=>{c.checked?PICK.add(s.id):PICK.delete(s.id);foot()};r.append(c);p.textContent=tk(s.price_bdt)}
+  else{r.append(el('span'));if(own){const a=el('a','btn sm','পড়ুন');a.href='learn.html?slot='+s.id;p.append(a)}else p.append(el('span','tag',w?'যাচাই চলছে':'শীঘ্রই আসছে'))}
+  r.append(t,p);li.append(r);u.append(li)});$('#hp').hidden=!L.some(s=>s.price_bdt);foot()}
+async function mine(){const {data:{session}}=await sb.auth.getSession();ME=session?await getProfile():null;OWN=new Map();WAIT=new Set();$('#wt').replaceChildren();if(!ME)return;
+ const [{data:a},{data:p}]=await Promise.all([sb.rpc('my_slots'),sb.from('payments').select('status,trx_id,note,created_at,payment_slots(slot_id,title)').eq('course_id',CID).eq('student_id',ME.id).order('created_at',{ascending:false}).limit(20)]);
+ (a||[]).forEach(x=>OWN.set(x.id,x));const P=(p||[]).filter(x=>x.payment_slots.length);
+ P.filter(x=>x.status==='pending').forEach(x=>{x.payment_slots.forEach(s=>WAIT.add(s.slot_id));const c=el('div','card');c.style.marginBottom='12px';c.append(el('span','tag','যাচাই চলছে'),el('p','',x.payment_slots.map(s=>s.title).join(', ')+' (TrxID '+x.trx_id+')। শিক্ষক টাকা মিলিয়ে দেখার পর স্লট খুলে যাবে।'));$('#wt').append(c)});
+ if(P[0]&&P[0].status==='rejected')say($('#m'),'আগের আবেদনটি গ্রহণ হয়নি।'+(P[0].note?' কারণ: '+P[0].note+'।':'')+' তথ্য মিলিয়ে আবার পাঠাতে পারেন।')}
+$('#nx').onclick=()=>{if(!SET.enroll||!SET.enroll.on||!SET.enroll.bkash)return err(ER.off);if(!ME){goLogin('slots.html?id='+CID);return}
+ if(ME.role==='admin')return err('আপনি অ্যাডমিন হিসেবে লগইন আছেন। কেনার পাতা দেখতে শিক্ষার্থীর আইডি দিয়ে ঢুকুন।');
+ const b=$('#pk');b.replaceChildren();[...sel().map(s=>[s.title,tk(s.price_bdt)]),['মোট',tk(sum())]].forEach(v=>{const r=el('tr');v.forEach(x=>r.append(el('td','',x)));b.append(r)});
+ $('#am').textContent=tk(sum());$('#s1').hidden=true;$('#f').hidden=false;$('#m').className='msg';scrollTo(0,0)};
+$('#ed').onclick=()=>{$('#f').hidden=true;$('#s1').hidden=false};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(SET.enroll.bkash);$('#cp').textContent='কপি হয়েছে'}catch(_){$('#cp').textContent='নম্বরটি চেপে ধরে কপি করুন'}};
+$('#f').onsubmit=async e=>{e.preventDefault();const b=$('#go');b.disabled=true;b.textContent='পাঠানো হচ্ছে…';const {data,error}=await sb.rpc('submit_slots',{p_course:CID,p_slots:sel().map(s=>s.id),p_sender:enD($('#sn').value).trim(),p_trx:$('#tx').value.trim(),p_terms:$('#ok').checked});b.disabled=false;b.textContent='আবেদন পাঠান';
+ if(error||data!=='ok')return err(error?bnErr(error):ER[data]||'আবেদন পাঠানো যায়নি।');
+ PICK.clear();$('#f').hidden=true;$('#s1').hidden=false;$('#tx').value='';await mine();draw();say($('#m'),'আবেদন জমা হয়েছে। শিক্ষক টাকা মিলিয়ে দেখার পর স্লট খুলে যাবে।',true);scrollTo(0,0)};
+(async()=>{if(!/^[0-9a-f-]{36}$/i.test(CID)){say($('#m'),'কোর্সটি পাওয়া যায়নি।');$('#s1').hidden=true;return}
+ const [{data:c},{data:s},{data:st}]=await Promise.all([sb.from('courses').select('id,title,description,price_bdt').eq('id',CID).eq('is_active',true).maybeSingle(),sb.from('course_slots').select('id,title,summary,price_bdt').eq('course_id',CID).eq('is_active',true).order('sort_order').order('created_at'),sb.from('app_settings').select('key,value').in('key',['enroll','terms'])]);
+ if(!c||!s||!s.length){say($('#m'),'এই কোর্সের স্লট এখনো প্রকাশ হয়নি।');$('#s1').hidden=true;return}
+ SET=Object.fromEntries((st||[]).map(x=>[x.key,x.value]));L=s;document.title=c.title+' — Biotech Home';$('#ct').textContent=c.title;$('#cd').textContent=c.description||'';
+ $('#bk').textContent=(SET.enroll||{}).bkash||'';$('#nt').textContent=(SET.enroll||{}).note||'';$('#tm').textContent=(SET.terms||{}).text||'';
+ await mine();draw();if(c.price_bdt>0&&!L.every(x=>OWN.has(x.id))){const p=$('#full');p.hidden=false;p.append('পুরো কোর্স একসাথে নিলে '+tk(c.price_bdt)+'। ');const a=el('a','','পুরো কোর্স কিনুন');a.href='enroll.html?id='+CID;p.append(a)}})();
+</script></body></html>

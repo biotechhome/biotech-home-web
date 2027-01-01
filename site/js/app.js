@@ -14,6 +14,9 @@ const mEmail=m=>m+'@m.biotechhome.invalid', sEmail=c=>c.toLowerCase()+'@s.biotec
 async function getProfile(){const {data:{session}}=await sb.auth.getSession();if(!session)return null;
  const {data}=await sb.from('profiles').select('id,full_name,role,status,student_type,student_code,mobile').eq('id',session.user.id).maybeSingle();return data}
 async function requireLogin(){const p=await getProfile();if(!p){location.href='login.html';return null}return p}
+const BACK=/^(slots|learn)\.html(\?[a-z]+=[0-9a-f-]{36})?$/;
+function goLogin(to){try{sessionStorage.setItem('bh-next',to)}catch(_){}location.href='login.html'}
+function afterLogin(){let n='';try{n=sessionStorage.getItem('bh-next')||'';sessionStorage.removeItem('bh-next')}catch(_){}return BACK.test(n)?n:'dashboard.html'}
 async function logout(){await sb.auth.signOut();location.href='login.html'}
 // light deterrents only (real protection is server-side)
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.wm'))e.preventDefault()});

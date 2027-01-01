@@ -1,5 +1,5 @@
 // App shell only. Supabase and Google calls never touch this cache.
-const C='bh-teacher-v6';
+const C='bh-teacher-v7';
 const SHELL=['./','app.css','data.js','ui.js','more.js','online.js','care.js','class.js','last.js','import.js','boot.js','manifest.webmanifest','icon-192.png','fonts/tiro-bangla-bengali-400-normal.woff2','fonts/tiro-bangla-latin-400-normal.woff2','vendor/jsQR.js','vendor/qrcode.js','../js/vendor/supabase.js','../assets/logo-clear.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('bh-teacher-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

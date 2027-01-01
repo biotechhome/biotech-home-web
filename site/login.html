@@ -13,7 +13,7 @@
 <button class="btn full" id="go">প্রবেশ করুন</button><div id="m" class="msg"></div></form>
 <p class="hint" style="text-align:center;margin-top:16px">অনলাইন শিক্ষার্থী? <a href="register.html">নতুন নিবন্ধন করুন</a></p></div></main>
 <script src="js/vendor/supabase.js"></script><script src="js/app.js"></script><script>
-let mode='off';
+let mode='off';try{if(sessionStorage.getItem('bh-next')){const b=document.querySelector('[data-m=on]');setTimeout(()=>b.click())}}catch(_){}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.p!==mode);$('#m').className='msg'});
 $('#f').onsubmit=async e=>{e.preventDefault();const m=$('#m'),btn=$('#go');let email,pass;
  if(mode==='off'){const c=$('#code').value.trim(),mo=$('#mob1').value.trim(),pin=$('#pin').value.trim();
@@ -21,5 +21,5 @@ $('#f').onsubmit=async e=>{e.preventDefault();const m=$('#m'),btn=$('#go');let e
  else if(mode==='on'){const mo=$('#mob2').value.trim(),pw=$('#pw').value;if(!MOBILE.test(mo)||!pw)return say(m,'মোবাইল নম্বর ও পাসওয়ার্ড দিন।');email=mEmail(mo);pass=pw}
  else{email=$('#em').value.trim();pass=$('#pw2').value;if(!email||!pass)return say(m,'ইমেইল ও পাসওয়ার্ড দিন।')}
  btn.disabled=true;const {error}=await sb.auth.signInWithPassword({email,password:pass});btn.disabled=false;
- if(error)return say(m,bnErr(error));location.href='dashboard.html'};
+ if(error)return say(m,bnErr(error));location.href=afterLogin()};
 </script></body></html>

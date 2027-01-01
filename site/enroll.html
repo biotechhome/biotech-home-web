@@ -21,6 +21,7 @@ const enD=s=>s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(
  if(!/^[0-9a-f-]{36}$/i.test(CID)){say($('#m'),ER.no_course);return}
  const [{data:c},{data:st},{data:mine},{data:pay}]=await Promise.all([sb.from('courses').select('id,title,description,is_paid,price_bdt').eq('id',CID).eq('is_active',true).maybeSingle(),sb.from('app_settings').select('key,value').in('key',['enroll','terms']),sb.rpc('has_my_course',{p_course:CID}),sb.from('payments').select('status,trx_id,created_at,note').eq('course_id',CID).eq('student_id',me.id).order('created_at',{ascending:false}).limit(1)]);
  if(!c){say($('#m'),ER.no_course);return}
+ if(c.is_paid&&!(c.price_bdt>0)){const {data:sl}=await sb.from('course_slots').select('id').eq('course_id',CID).limit(1);if(sl&&sl.length){location.replace('slots.html?id='+CID);return}}
  $('#ct').textContent=c.title;$('#cd').textContent=c.description||'';
  if(mine||!c.is_paid){const w=$('#wait');w.hidden=false;w.append(el('p','','এই কোর্সটি আপনার জন্য খোলা আছে।'));const a=el('a','btn','ক্লাস শুরু করুন');a.href='course.html?id='+CID;w.append(a);return}
  const last=(pay||[])[0];if(last&&last.status==='pending'){const w=$('#wait');w.hidden=false;w.append(el('span','tag','যাচাই চলছে'),el('p','','আপনার আবেদন জমা হয়েছে (TrxID '+last.trx_id+')। শিক্ষক টাকা মিলিয়ে দেখার পর কোর্সটি “আমার ক্লাসরুম”-এ খুলে যাবে।'));return}
